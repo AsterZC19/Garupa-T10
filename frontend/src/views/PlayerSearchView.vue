@@ -394,15 +394,22 @@ const currentPlayerName = computed(() =>
   playerData.value?.name || playerData.value?.profile?.userName || ''
 );
 
+const isValidT10Rank = (rank) => {
+  const n = Number(rank);
+  return Number.isInteger(n) && n >= 1 && n <= 10;
+};
+
 const mergedEventRecords = computed(() => {
   const byId = new Map();
 
   for (const ev of careerData.value?.events || []) {
+    if (!isValidT10Rank(ev?.rank)) continue;
     const eid = String(ev.event_id);
     byId.set(eid, { ...ev, event_id: eid });
   }
 
   for (const deg of earnedDegrees.value || []) {
+    if (!isValidT10Rank(deg?.rank)) continue;
     const eid = String(deg.event_id);
     if (!byId.has(eid)) {
       byId.set(eid, {
@@ -422,6 +429,7 @@ const mergedEventRecords = computed(() => {
   }
 
   for (const t10 of playerData.value?.t10_events || []) {
+    if (!isValidT10Rank(t10?.rank)) continue;
     const eid = String(t10.event_id);
     if (!byId.has(eid)) {
       byId.set(eid, {

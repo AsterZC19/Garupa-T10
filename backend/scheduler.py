@@ -83,12 +83,43 @@ def discover_new_events(app):
 
 
 def get_degree_id_for_rank(rank):
+    if not isinstance(rank, int) or isinstance(rank, bool):
+        return None
     if rank == 1: return RANK_TO_DEGREE_ID[1]
     if rank == 2: return RANK_TO_DEGREE_ID[2]
     if rank == 3: return RANK_TO_DEGREE_ID[3]
-    if (4 <= rank <= 10) or (rank == 0):
+    if 4 <= rank <= 10:
         return RANK_TO_DEGREE_ID[10]
     return None
+
+
+def _get_valid_event_t10_scores(event_id):
+    """Return verified T10 Score rows (rank 1..10) for an event, or None if polluted/missing."""
+    all_rows = Score.query.filter(Score.event_id == str(event_id)).all()
+    if not all_rows:
+        return None
+    if len(all_rows) > 10 or any(
+        not isinstance(s.rank, int) or s.rank < 1 or s.rank > 10 for s in all_rows
+    ):
+        return None
+    all_rows.sort(key=lambda s: (s.rank, -(s.pt or 0)))
+    return all_rows[:10]
+
+
+def sync_event_player_degrees(event_id, t10_scores):
+    """Replace PlayerDegree rows for event_id with the verified T10 score rows."""
+    eid = str(event_id)
+    PlayerDegree.query.filter_by(event_id=eid).delete()
+    for idx, score in enumerate(t10_scores, start=1):
+        rank = score.rank if (isinstance(score.rank, int) and 1 <= score.rank <= 10) else idx
+        degree_id = get_degree_id_for_rank(rank)
+        if degree_id:
+            db.session.add(PlayerDegree(
+                uid=str(score.uid),
+                event_id=eid,
+                rank=rank,
+                degree_id=degree_id,
+            ))
 
 
 def update_t10_achievements(app):
@@ -109,6 +140,8 @@ def update_t10_achievements(app):
             current_time_ms = now_ms()
 
             unprocessed_events = Event.query.filter(
+                Event.event_id != '5001',
+                Event.end_at > 0,
                 Event.end_at < current_time_ms,
                 cast(Event.event_id, Integer) > last_processed_event_id
             ).order_by(cast(Event.event_id, Integer).asc()).all()
@@ -119,19 +152,14 @@ def update_t10_achievements(app):
                 max_processed_id = last_processed_event_id
                 for event in unprocessed_events:
                     logging.info(f"Processing T10 achievements for event: {event.event_id} - {event.name}")
-                    t10_scores = Score.query.filter(Score.event_id == event.event_id).order_by(Score.pt.desc()).limit(10).all()
+                    t10_scores = _get_valid_event_t10_scores(event.event_id)
+                    if t10_scores is None:
+                        # Refresh from upstream to replace any legacy/polluted scores
+                        parse_and_store_event_data(event.event_id)
+                        t10_scores = _get_valid_event_t10_scores(event.event_id)
 
-                    for idx, score in enumerate(t10_scores, start=1):
-                        exists = PlayerDegree.query.filter_by(uid=score.uid, event_id=score.event_id).first()
-                        if not exists:
-                            degree_id = get_degree_id_for_rank(idx)
-                            if degree_id:
-                                db.session.add(PlayerDegree(
-                                    uid=score.uid,
-                                    event_id=score.event_id,
-                                    rank=idx,
-                                    degree_id=degree_id
-                                ))
+                    if t10_scores:
+                        sync_event_player_degrees(event.event_id, t10_scores)
 
                     # --- Prune this event's data now that it has ended ---
                     _prune_event_data(event, app)
@@ -140,6 +168,8 @@ def update_t10_achievements(app):
 
                 last_processed_event_state.value = str(max_processed_id)
                 db.session.commit()
+                from services.player_career_service import clear_career_cache
+                clear_career_cache()
                 logging.info(f"Successfully processed {len(unprocessed_events)} events for T10. Last processed event ID is now {max_processed_id}.")
 
         except Exception as e:

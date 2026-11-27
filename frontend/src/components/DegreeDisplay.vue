@@ -78,7 +78,7 @@ const getRankSuffix = (rank) => {
   if (rank === 1 || rank === 2 || rank === 3) {
     return rank.toString();
   }
-  if ((rank >= 4 && rank <= 10) || rank === 0) {
+  if (rank >= 4 && rank <= 10) {
     return '10';
   }
   return null;
