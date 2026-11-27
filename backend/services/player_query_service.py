@@ -249,10 +249,18 @@ def get_player(uid):
         t10_events = []
         cheer_data = (cheer_response or {}).get('data', [])
         for event in cheer_data:
-            if event.get('ranking') <= 10:
+            ranking = event.get('ranking')
+            event_id = event.get('eventId')
+            if (
+                event_id is not None
+                and str(event_id) != '5001'
+                and isinstance(ranking, int)
+                and not isinstance(ranking, bool)
+                and 1 <= ranking <= 10
+            ):
                 t10_events.append({
-                    "event_id": event.get('eventId'),
-                    "rank": event.get('ranking')
+                    "event_id": event_id,
+                    "rank": ranking
                 })
         t10_events.sort(key=lambda x: x['event_id'], reverse=True)
 

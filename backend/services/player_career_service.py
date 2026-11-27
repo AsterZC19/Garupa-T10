@@ -59,20 +59,24 @@ def _compute_gaps_for_group(sorted_rows, target_uid):
     return None, None, None
 
 
+def _is_valid_t10_rank(rank):
+    return isinstance(rank, int) and not isinstance(rank, bool) and 1 <= rank <= 10
+
+
 def _build_event_records(uid):
     player_scores = (
         Score.query.filter(Score.uid == uid, Score.event_id != '5001')
         .order_by(cast(Score.event_id, Integer).desc())
         .all()
     )
-    score_by_event = {str(s.event_id): s for s in player_scores if (s.rank or 0) <= 10}
+    score_by_event = {str(s.event_id): s for s in player_scores if _is_valid_t10_rank(s.rank)}
 
     degree_rows = (
         PlayerDegree.query.filter(PlayerDegree.uid == uid, PlayerDegree.event_id != '5001')
         .order_by(cast(PlayerDegree.event_id, Integer).desc())
         .all()
     )
-    degree_by_event = {str(d.event_id): d for d in degree_rows}
+    degree_by_event = {str(d.event_id): d for d in degree_rows if _is_valid_t10_rank(d.rank)}
 
     all_event_ids = sorted(
         set(score_by_event.keys()) | set(degree_by_event.keys()),
@@ -185,11 +189,14 @@ def _build_event_records(uid):
 
 
 def _build_monthly_records(uid):
-    player_monthly = (
-        MonthlyScore.query.filter(MonthlyScore.uid == uid)
-        .order_by(MonthlyScore.monthly_id.desc())
-        .all()
-    )
+    player_monthly = [
+        m for m in (
+            MonthlyScore.query.filter(MonthlyScore.uid == uid)
+            .order_by(MonthlyScore.monthly_id.desc())
+            .all()
+        )
+        if _is_valid_t10_rank(m.rank)
+    ]
     if not player_monthly:
         return []
 
@@ -241,12 +248,15 @@ def _build_monthly_records(uid):
 
 def _build_song_ranking_records(uid):
     """Query indexed PlayerSongDegree in degrees.db (zero external HTTP calls)."""
-    rows = (
-        PlayerSongDegree.query
-        .filter(PlayerSongDegree.uid == uid)
-        .order_by(PlayerSongDegree.event_id.desc(), PlayerSongDegree.music_id.asc())
-        .all()
-    )
+    rows = [
+        r for r in (
+            PlayerSongDegree.query
+            .filter(PlayerSongDegree.uid == uid)
+            .order_by(PlayerSongDegree.event_id.desc(), PlayerSongDegree.music_id.asc())
+            .all()
+        )
+        if _is_valid_t10_rank(r.rank)
+    ]
     if not rows:
         return []
 

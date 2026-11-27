@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify
+from sqlalchemy import Integer, cast
 from models import PlayerDegree
 from services.bestdori_client import client
 from services.ttl_cache import TTLCache
@@ -24,7 +25,16 @@ def get_player_all_degrees(uid):
     Returns a simple list of event_id and rank.
     """
     try:
-        achievements = PlayerDegree.query.filter_by(uid=uid).order_by(PlayerDegree.event_id.desc()).all()
+        achievements = (
+            PlayerDegree.query.filter(
+                PlayerDegree.uid == str(uid),
+                PlayerDegree.event_id != '5001',
+                PlayerDegree.rank >= 1,
+                PlayerDegree.rank <= 10,
+            )
+            .order_by(cast(PlayerDegree.event_id, Integer).desc())
+            .all()
+        )
 
         result = [
             {"event_id": ach.event_id, "rank": ach.rank}
