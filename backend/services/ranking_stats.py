@@ -51,22 +51,27 @@ def calculate_hourly_stats(player_history, start_ts, end_ts, is_new):
         start_point = find_closest_point(player_history, start_ts)
         end_point = find_closest_point(player_history, end_ts)
 
-        if start_point and end_point and row_timestamp(start_point) < row_timestamp(end_point):
-            time_diff_h = (row_timestamp(end_point) - row_timestamp(start_point)) / 3600000
-            if time_diff_h > 0:
-                speed = (row_pt(end_point) - row_pt(start_point)) / time_diff_h
-                hourly_speed = round(speed) if speed > 0 else 0
+        if start_point and end_point:
+            start_point_ts = row_timestamp(start_point)
+            end_point_ts = row_timestamp(end_point)
+            if start_point_ts < end_point_ts:
+                delta_pt = row_pt(end_point) - row_pt(start_point)
+                time_diff_h = (end_point_ts - start_point_ts) / 3600000
+                if time_diff_h > 0 and delta_pt > 0:
+                    hourly_speed = round(delta_pt / time_diff_h)
 
-        scores_in_hour = [record for record in player_history if start_ts <= row_timestamp(record) < end_ts]
-        if scores_in_hour:
-            last_score_before_hour = find_last_point_before(player_history, start_ts)
-            last_pt = row_pt(last_score_before_hour) if last_score_before_hour else row_pt(scores_in_hour[0])
+                # Count runs over the exact same (start_point_ts, end_point_ts] span as delta_pt.
+                window_records = sorted(
+                    (record for record in player_history if start_point_ts < row_timestamp(record) <= end_point_ts),
+                    key=row_timestamp,
+                )
+                last_pt = row_pt(start_point)
+                for record in window_records:
+                    pt = row_pt(record)
+                    if pt > last_pt:
+                        run_count += 1
+                    last_pt = pt
 
-            for record in scores_in_hour:
-                if row_pt(record) > last_pt:
-                    run_count += 1
-                last_pt = row_pt(record)
-
-        if run_count > 0:
-            average_pt = hourly_speed // run_count
+                if run_count > 0 and delta_pt > 0:
+                    average_pt = delta_pt // run_count
     return hourly_speed, run_count, average_pt

@@ -66,31 +66,26 @@ def calculate_hourly_stats(event_id):
         total_run_count = 0
 
         for uid, (timestamps, pts) in user_arrays.items():
-            # --- 1. Hourly Speed ---
+            # --- 1. Hourly Speed & 2. Run Count (aligned to (timestamps[si], timestamps[ei]]) ---
             si = _find_index_le(timestamps, current_hour_ts)
             ei = _find_index_le(timestamps, next_hour_ts)
-            if si >= 0 and ei > si:
-                speed = pts[ei] - pts[si]
-                if speed > 0:
-                    total_hourly_speed += speed
-
-            # --- 2. Run Count ---
-            # Find indices bounding the hour window
-            first_in = bisect.bisect_left(timestamps, current_hour_ts)
-            last_in = _find_index_le(timestamps, next_hour_ts - 1)
-            if last_in < first_in:
+            if si < 0 or ei <= si:
                 continue
 
-            last_pt = pts[first_in - 1] if first_in > 0 else pts[first_in]
+            speed = pts[ei] - pts[si]
+            if speed > 0:
+                total_hourly_speed += speed
+
+            last_pt = pts[si]
             run_count = 0
-            for i in range(first_in, last_in + 1):
+            for i in range(si + 1, ei + 1):
                 if pts[i] > last_pt:
                     run_count += 1
                 last_pt = pts[i]
             total_run_count += run_count
 
         # --- 3. Average PT ---
-        average_pt = (total_hourly_speed // total_run_count) if total_run_count > 0 else 0
+        average_pt = (total_hourly_speed // total_run_count) if (total_run_count > 0 and total_hourly_speed > 0) else 0
 
         if total_hourly_speed > 0 or total_run_count > 0:
             hourly_stats.append({
