@@ -47,11 +47,10 @@ def keep_latest_point_per_minute(points):
         timestamp = int(point.get('time'))
         minute_ts = (timestamp // 60000) * 60000
         bucket_key = (uid, minute_ts)
-        if bucket_key not in bucketed or timestamp > bucketed[bucket_key]['source_time']:
+        if bucket_key not in bucketed or timestamp > bucketed[bucket_key]['time']:
             bucketed[bucket_key] = {
                 'uid': uid,
-                'time': minute_ts,
-                'source_time': timestamp,
+                'time': timestamp,
                 'value': point.get('value')
             }
     return sorted(bucketed.values(), key=lambda point: (point['time'], point['uid']))
