@@ -8,10 +8,9 @@ from services.timeutil import now_ms
 hourly_stats_cache = TTLCache(300)  # 5-minute cache for active events
 hourly_stats_cache_ended = TTLCache(3600)  # 1-hour cache for ended events
 
-def _find_index_le(timestamps, target):
-    """Return index of rightmost value <= target, or -1 if all > target."""
-    i = bisect.bisect_right(timestamps, target) - 1
-    return i
+def _find_index_lt(timestamps, target):
+    """Return index of rightmost value < target, or -1 if all >= target."""
+    return bisect.bisect_left(timestamps, target) - 1
 
 def calculate_hourly_stats(event_id):
     """
@@ -66,9 +65,9 @@ def calculate_hourly_stats(event_id):
         total_run_count = 0
 
         for uid, (timestamps, pts) in user_arrays.items():
-            # --- 1. Hourly Speed & 2. Run Count (aligned to (timestamps[si], timestamps[ei]]) ---
-            si = _find_index_le(timestamps, current_hour_ts)
-            ei = _find_index_le(timestamps, next_hour_ts)
+            # --- 1. Hourly Speed & 2. Run Count (aligned to [current_hour_ts, next_hour_ts)) ---
+            si = _find_index_lt(timestamps, current_hour_ts)
+            ei = _find_index_lt(timestamps, next_hour_ts)
             if si < 0 or ei <= si:
                 continue
 
@@ -76,12 +75,12 @@ def calculate_hourly_stats(event_id):
             if speed > 0:
                 total_hourly_speed += speed
 
-            last_pt = pts[si]
+            peak_pt = pts[si]
             run_count = 0
             for i in range(si + 1, ei + 1):
-                if pts[i] > last_pt:
+                if pts[i] > peak_pt:
                     run_count += 1
-                last_pt = pts[i]
+                    peak_pt = pts[i]
             total_run_count += run_count
 
         # --- 3. Average PT ---

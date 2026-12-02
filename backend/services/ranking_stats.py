@@ -37,9 +37,12 @@ def find_closest_point(scores, target_ts):
     return min(scores, key=lambda score: abs(row_timestamp(score) - target_ts))
 
 
+PRE_WINDOW_MAX_GAP_MS = 15 * 60 * 1000
+
+
 def find_last_point_before(scores, target_ts):
     relevant_scores = [score for score in scores if row_timestamp(score) < target_ts]
-    return relevant_scores[-1] if relevant_scores else None
+    return max(relevant_scores, key=row_timestamp) if relevant_scores else None
 
 
 def calculate_hourly_stats(player_history, start_ts, end_ts, is_new):
@@ -48,30 +51,39 @@ def calculate_hourly_stats(player_history, start_ts, end_ts, is_new):
     average_pt = 0
 
     if player_history and not is_new:
-        start_point = find_closest_point(player_history, start_ts)
-        end_point = find_closest_point(player_history, end_ts)
+        ordered = sorted(player_history, key=row_timestamp)
+        window_points = [
+            record for record in ordered
+            if start_ts <= row_timestamp(record) < end_ts
+        ]
+        if not window_points:
+            return hourly_speed, run_count, average_pt
 
-        if start_point and end_point:
-            start_point_ts = row_timestamp(start_point)
-            end_point_ts = row_timestamp(end_point)
-            if start_point_ts < end_point_ts:
-                delta_pt = row_pt(end_point) - row_pt(start_point)
-                time_diff_h = (end_point_ts - start_point_ts) / 3600000
-                if time_diff_h > 0 and delta_pt > 0:
-                    hourly_speed = round(delta_pt / time_diff_h)
+        pre_point = find_last_point_before(ordered, start_ts)
+        if pre_point is not None and (start_ts - row_timestamp(pre_point)) <= PRE_WINDOW_MAX_GAP_MS:
+            start_point = pre_point
+        else:
+            start_point = window_points[0]
+        end_point = window_points[-1]
 
-                # Count runs over the exact same (start_point_ts, end_point_ts] span as delta_pt.
-                window_records = sorted(
-                    (record for record in player_history if start_point_ts < row_timestamp(record) <= end_point_ts),
-                    key=row_timestamp,
-                )
-                last_pt = row_pt(start_point)
-                for record in window_records:
-                    pt = row_pt(record)
-                    if pt > last_pt:
-                        run_count += 1
-                    last_pt = pt
+        start_point_ts = row_timestamp(start_point)
+        end_point_ts = row_timestamp(end_point)
+        if start_point_ts < end_point_ts:
+            delta_pt = row_pt(end_point) - row_pt(start_point)
+            time_diff_h = (end_point_ts - start_point_ts) / 3600000
+            if time_diff_h > 0 and delta_pt > 0:
+                hourly_speed = round(delta_pt / time_diff_h)
 
-                if run_count > 0 and delta_pt > 0:
-                    average_pt = delta_pt // run_count
+            # Align to [start_ts, end_ts) and monotonic peak_pt (matching heatmap_time.py).
+            peak_pt = row_pt(start_point)
+            for record in window_points:
+                if row_timestamp(record) <= start_point_ts:
+                    continue
+                pt = row_pt(record)
+                if pt > peak_pt:
+                    run_count += 1
+                    peak_pt = pt
+
+            if run_count > 0 and delta_pt > 0:
+                average_pt = delta_pt // run_count
     return hourly_speed, run_count, average_pt
