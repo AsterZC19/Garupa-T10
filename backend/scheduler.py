@@ -10,8 +10,20 @@ from sqlalchemy import Integer, cast
 from models import db, Event, Score, PlayerDegree, AppState, PlayerScoreHistory, ChartPoint
 from services.bestdori_client import client
 from services.event_ingestion import backfill_event_history, parse_and_store_event_data, record_active_event_top_10
-from services.event_repository import get_all_event_ids, get_event_ids_with_history, backfill_chart_data_cache
-from services.heatmap import compute_heatmap_cache, heatmap_cache_covers_window
+from services.event_repository import (
+    get_all_event_ids,
+    get_event_heatmap_latest_updated_at,
+    get_event_ids_with_history,
+    get_scores_latest_updated_at,
+    backfill_chart_data_cache,
+)
+from services.event_query_service import clear_event_heatmap_cache
+from services.heatmap import (
+    compute_event_heatmap_cache_from_db,
+    compute_heatmap_cache,
+    heatmap_cache_covers_window,
+    heatmap_cache_has_all_top_uids,
+)
 from services.monthly_ingestion import ingest_monthly_master_list, record_active_monthly_top
 from services.monthly_heatmap import compute_monthly_heatmap_cache, monthly_heatmap_cache_covers_window
 from services.song_ranking_service import backfill_ended_song_rankings
@@ -295,11 +307,17 @@ def refresh_heatmap_cache(app):
                 if eid == '5001':
                     continue
                 needs = event.end_at >= now or not heatmap_cache_covers_window(eid, event.end_at)
+                if not needs and not heatmap_cache_has_all_top_uids(eid):
+                    cache_updated_at = get_event_heatmap_latest_updated_at(eid)
+                    scores_updated_at = get_scores_latest_updated_at(eid)
+                    if scores_updated_at is not None and (cache_updated_at is None or scores_updated_at > cache_updated_at):
+                        needs = True
                 if not needs:
                     continue
                 try:
                     inserted = compute_heatmap_cache(eid)
                     if inserted:
+                        clear_event_heatmap_cache()
                         logging.info(f"Heatmap cache: updated event {eid} ({inserted} players).")
                     else:
                         logging.info(f"Heatmap cache: no data for event {eid}.")
@@ -391,6 +409,12 @@ def _prune_event_data(event, app):
     """
     eid = event.event_id
     try:
+        # 0. Ensure heatmap cache is built/updated for current T10 before pruning history
+        if not heatmap_cache_covers_window(eid, event.end_at) or not heatmap_cache_has_all_top_uids(eid):
+            if compute_event_heatmap_cache_from_db(eid):
+                clear_event_heatmap_cache()
+                logging.info(f"Prune: Updated heatmap cache for event {eid} before pruning.")
+
         # 1. Backfill chart cache for this event so charts don't need raw history
         logging.info(f"Prune: Backfilling chart cache for event {eid}...")
         backfill_chart_data_cache(event_id=eid)

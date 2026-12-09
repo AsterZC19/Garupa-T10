@@ -38,6 +38,7 @@ _refresh_executor = ThreadPoolExecutor(max_workers=1)
 _last_master_ingest = {'ts': 0}
 _last_top_refresh = {}
 _last_heatmap_refresh = {}
+_last_missing_uid_recompute = {}
 _last_backfill = {}
 _heatmap_recompute_lock = threading.Lock()
 REFRESH_COOLDOWN = 30
@@ -97,6 +98,26 @@ def _recompute_monthly_heatmap_if_stale(monthly_id):
             return  # 缓存已覆盖最新快照，无需重算
         if compute_monthly_heatmap_cache(monthly_id) is not None:
             clear_monthly_heatmap_cache()
+
+
+def _recompute_monthly_heatmap_for_missing_uids(monthly_id, missing_uids):
+    """月榜缓存缺少当前展示/T10 玩家时，从本地 monthly_chart_points 同步重算。"""
+    last_by_uid = repo.get_monthly_last_stored_ts_by_uid(monthly_id)
+    max_missing_ts = max((last_by_uid.get(str(u), 0) for u in missing_uids), default=0)
+    if not max_missing_ts:
+        return False
+
+    attempt_key = (int(monthly_id), tuple(sorted(str(u) for u in missing_uids)))
+    with _heatmap_recompute_lock:
+        if _last_missing_uid_recompute.get(attempt_key) == max_missing_ts:
+            return False
+        if len(_last_missing_uid_recompute) > 100:
+            _last_missing_uid_recompute.clear()
+        _last_missing_uid_recompute[attempt_key] = max_missing_ts
+        if compute_monthly_heatmap_cache(monthly_id) is not None:
+            clear_monthly_heatmap_cache()
+            return True
+    return False
 
 
 def _int_arg(value, default, min_value=None, max_value=None):
@@ -217,6 +238,11 @@ def get_monthly_heatmap(monthly_id):
         _recompute_monthly_heatmap_if_stale(monthly_id)
 
     result = get_heatmap(monthly_id, limit=limit, hours=hours, uids=uids)
+
+    expected_uids = [str(u) for u in uids] if uids else [str(s.uid) for s in repo.get_monthly_top_scores(monthly_id, limit)]
+    missing_uids = [u for u in expected_uids if u not in result['players']]
+    if missing_uids and _recompute_monthly_heatmap_for_missing_uids(monthly_id, missing_uids):
+        result = get_heatmap(monthly_id, limit=limit, hours=hours, uids=uids)
 
     # 缓存为空且月榜进行中/近期结束 → 后台预计算（带冷却，不阻塞响应）
     if result['ref_ts'] == 0:

@@ -12,13 +12,21 @@ from services.event_query_service import (
     get_heatmap,
     get_top_players as get_top_players_data,
 )
-from services.heatmap import compute_heatmap_cache, compute_event_heatmap_cache_from_db
+from services.heatmap import (
+    compute_heatmap_cache,
+    compute_event_heatmap_cache_from_db,
+    has_unpruned_heatmap_history,
+    heatmap_cache_covers_window,
+    heatmap_cache_has_all_top_uids,
+)
 from services.event_repository import (
     get_current_or_latest_event,
     get_event as find_event,
     get_event_last_stored_ts,
+    get_event_max_history_ts_for_uids,
     get_event_heatmap_latest_updated_at,
     get_scores as find_scores,
+    get_top_scores,
     list_events as find_events,
     serialize_event,
 )
@@ -33,6 +41,7 @@ _refresh_executor = ThreadPoolExecutor(max_workers=1)
 _last_refresh_time = {}
 _last_top_players_refresh_time = {}
 _last_heatmap_refresh_time = {}
+_last_missing_uid_recompute = {}
 _last_song_ranking_refresh_time = {}
 _heatmap_compute_lock = threading.Lock()
 REFRESH_COOLDOWN = 30  # 30 seconds
@@ -105,10 +114,47 @@ def _recompute_event_heatmap_if_stale(event_id):
         if not max_history_ts:
             return
         cache_updated_at = get_event_heatmap_latest_updated_at(event_id)
-        if cache_updated_at is not None and max_history_ts <= cache_updated_at:
-            return  # 缓存已覆盖最新快照，无需重算
+        if cache_updated_at is not None and max_history_ts <= cache_updated_at and heatmap_cache_has_all_top_uids(event_id):
+            return  # 缓存已覆盖最新快照且包含当前 T10，无需重算
         if compute_event_heatmap_cache_from_db(event_id) is not None:
             clear_event_heatmap_cache()
+
+
+def _recompute_event_heatmap_for_missing_uids(event, missing_uids):
+    """缓存缺少当前 T10/请求玩家时，从本地 PlayerScoreHistory 同步重算（不请求 Bestdori）。
+
+    若缺失玩家在本地库中没有任何历史快照，或相同缺失集在当前最新快照下已尝试过重算，
+    则直接跳过，避免无历史数据时死循环重算或裁剪后的库被 30m 尾部覆盖。
+    """
+    event_id = str(event.event_id)
+    ref_upper = now_ms()
+    if event.end_at and event.end_at > 0:
+        ref_upper = min(ref_upper, event.end_at)
+
+    max_missing_ts = get_event_max_history_ts_for_uids(event_id, missing_uids, end_ts=ref_upper)
+    if not max_missing_ts:
+        return False
+
+    attempt_key = (event_id, tuple(sorted(str(u) for u in missing_uids)))
+    with _heatmap_compute_lock:
+        if _last_missing_uid_recompute.get(attempt_key) == max_missing_ts:
+            return False
+        if len(_last_missing_uid_recompute) > MAX_CACHED_REFRESH_TIMES * 2:
+            _last_missing_uid_recompute.clear()
+        _last_missing_uid_recompute[attempt_key] = max_missing_ts
+
+        if (
+            event.end_at
+            and event.end_at > 0
+            and heatmap_cache_covers_window(event_id, event.end_at)
+            and not has_unpruned_heatmap_history(event)
+        ):
+            return False
+
+        if compute_event_heatmap_cache_from_db(event_id) is not None:
+            clear_event_heatmap_cache()
+            return True
+    return False
 
 
 def _ensure_event(event_id):
@@ -264,6 +310,14 @@ def get_heatmap_route(event_id):
         _recompute_event_heatmap_if_stale(event_id)
 
     result = get_heatmap(event_id, limit=limit, hours=hours, uids=uids)
+
+    # 缓存缺少当前 T10/展示玩家（如作弊者被清榜后替补进入 T10，包括已结束活动）：
+    # 若本地库有这些玩家的历史，则同步从本地库自愈重算。
+    if event:
+        expected_uids = [str(u) for u in uids] if uids else [str(s.uid) for s in get_top_scores(event_id, limit)]
+        missing_uids = [u for u in expected_uids if u not in result['players']]
+        if missing_uids and _recompute_event_heatmap_for_missing_uids(event, missing_uids):
+            result = get_heatmap(event_id, limit=limit, hours=hours, uids=uids)
 
     # 缓存为空（ref_ts==0）→ 后台预计算（带冷却，不阻塞响应）
     if result['ref_ts'] == 0 and _heatmap_refresh_worthwhile(event_id):

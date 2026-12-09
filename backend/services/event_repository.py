@@ -447,6 +447,37 @@ def get_event_last_stored_ts(event_id):
     return row[0] or 0 if row else 0
 
 
+def get_event_min_history_ts(event_id):
+    """该活动已存储的最小逐分钟快照时间戳；无数据返回 0。用于判断历史是否已被裁剪。"""
+    row = db.session.query(func.min(PlayerScoreHistory.timestamp)).filter_by(
+        event_id=str(event_id)
+    ).first()
+    return row[0] or 0 if row else 0
+
+
+def get_event_max_history_ts_for_uids(event_id, uids, end_ts=None):
+    """指定 uids 在该活动中的最大历史快照时间戳；无数据返回 0。"""
+    uids = [str(u) for u in uids if u]
+    if not uids:
+        return 0
+    query = db.session.query(func.max(PlayerScoreHistory.timestamp)).filter(
+        PlayerScoreHistory.event_id == str(event_id),
+        PlayerScoreHistory.uid.in_(uids),
+    )
+    if end_ts is not None:
+        query = query.filter(PlayerScoreHistory.timestamp <= end_ts)
+    row = query.first()
+    return row[0] or 0 if row else 0
+
+
+def get_scores_latest_updated_at(event_id):
+    """该活动 scores 表最近一次更新时间（ms）；无数据返回 None。"""
+    row = db.session.query(func.max(Score.updated_at)).filter_by(
+        event_id=str(event_id)
+    ).first()
+    return row[0] if row and row[0] is not None else None
+
+
 def get_event_heatmap_latest_updated_at(event_id):
     """缓存最近一次写入时间（ms）。无缓存返回 None。用于按需重算判断。"""
     try:

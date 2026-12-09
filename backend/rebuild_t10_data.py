@@ -32,6 +32,13 @@ from scheduler import (
     sync_event_player_degrees,
 )
 from services.event_ingestion import parse_and_store_event_data
+from services.event_query_service import clear_event_heatmap_cache
+from services.heatmap import (
+    compute_event_heatmap_cache_from_db,
+    compute_heatmap_cache,
+    has_unpruned_heatmap_history,
+    heatmap_cache_has_all_top_uids,
+)
 from services.player_career_service import clear_career_cache
 from services.timeutil import now_ms
 
@@ -128,6 +135,9 @@ def audit_and_rebuild_t10(
                 else:
                     for s in invalid_rows:
                         db.session.delete(s)
+                    summary['reingested_events']  # keep existing keys intact
+                    # Mark for heatmap cache check below
+                    polluted = True
 
     # Clean up any leftover invalid scores (rank <= 0 / > 10 / NULL or dummy event 5001)
     if not event_ids:
@@ -238,7 +248,15 @@ def audit_and_rebuild_t10(
                 print(f"[CLEAN] Deleted {bad_monthly_count} invalid monthly_scores row(s).")
 
     if not dry_run:
+        for event in ended_events:
+            eid = str(event.event_id)
+            if eid in summary['reingested_events'] or not heatmap_cache_has_all_top_uids(eid):
+                if has_unpruned_heatmap_history(event):
+                    compute_event_heatmap_cache_from_db(eid)
+                elif not skip_fetch:
+                    compute_heatmap_cache(eid)
         clear_career_cache()
+        clear_event_heatmap_cache()
 
     return summary
 
