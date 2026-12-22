@@ -41,16 +41,15 @@
     <!-- Master Rank (Limit Break Rank) -->
     <div v-if="limitBreakRank > 0" class="absolute top-[28%] right-[2%] flex flex-col items-end pointer-events-none">
        <div class="relative flex items-center justify-center w-[25%] h-[25%]">
-          <img src="https://bestdori.com/res/icon/master.svg" class="w-full h-full" v-if="1" />
-          <div v-else class="w-full h-full bg-gray-800 bg-opacity-70 rounded-full border border-gray-400"></div>
-          <span class="absolute text-[10px] font-black text-white outline-black">{{ limitBreakRank }}</span>
+          <img src="https://bestdori.com/res/icon/master.svg" class="w-full h-full" />
+          <span class="absolute text-[10px] font-bold text-white tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_2px_rgba(0,0,0,0.9)]">{{ limitBreakRank }}</span>
        </div>
     </div>
 
     <!-- Skill Level (Red Box) -->
     <div v-if="skillLevel" class="absolute top-[72%] right-[2%] flex flex-col items-end pointer-events-none">
-      <div class="bg-red-600 px-1 py-0.5 rounded-sm border border-white shadow-sm flex items-center justify-center w-[50%] h-[50%]">
-        <span class="text-[10px] font-black text-white leading-none">{{ skillLevel }}</span>
+      <div class="bg-red-600 px-1 py-0.5 rounded-[3px] border border-white/90 shadow-sm flex items-center justify-center w-[50%] h-[50%]">
+        <span class="text-[10px] font-bold text-white tabular-nums leading-none">{{ skillLevel }}</span>
       </div>
     </div>
   </div>

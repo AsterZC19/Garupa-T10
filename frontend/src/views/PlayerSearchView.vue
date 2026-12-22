@@ -3,63 +3,79 @@
   <div class="min-h-screen flex flex-col md-surface-container">
 
     <!-- 主体内容 -->
-    <main class="flex-1 p-4 sm:p-6 max-w-10xl mx-auto w-full">
+    <main class="flex-1 p-4 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full">
 
       <!-- 搜索框 -->
-      <div class="max-w-sm mx-auto mb-8">
-        <h1 class="text-center text-3xl font-bold mb-6 text-md-on-surface">{{ t('player.title') }}</h1>
+      <div class="max-w-xl mx-auto mb-5 md-elevated-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <svg
+            aria-hidden="true"
+            class="h-4 w-4 text-md-primary shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.65"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z" />
+          </svg>
+          <h1 class="text-[15px] font-semibold tracking-tight text-md-on-surface">{{ t('player.title') }}</h1>
+        </div>
         <PlayerSearch v-model="inputUid" @search="handleSearch" />
       </div>
 
       <!-- 加载状态 -->
       <div v-if="isLoading" class="text-center py-12">
-        <p class="text-lg text-md-on-surface-variant">{{ t('common.loading') }}</p>
+        <p class="text-sm text-md-on-surface-variant">{{ t('common.loading') }}</p>
       </div>
 
       <!-- 查到玩家（实时资料 或 本地归档战绩） -->
       <div
         v-else-if="(playerData && playerData.profile) || hasLocalCareer"
-        class="max-w-7xl mx-auto space-y-6"
+        class="space-y-4 sm:space-y-5"
       >
         <div
           v-if="playerData && playerData.profile"
-          class="md-elevated-card rounded-3xl overflow-hidden w-full"
+          class="md-elevated-card overflow-hidden w-full"
         >
           <div class="lg:flex">
 
             <!-- 左列：头像、基础信息、称号、自我介绍 -->
-            <div class="lg:w-1/2 p-4 sm:p-6 space-y-4">
+            <div class="lg:w-[46%] xl:w-[44%] p-5 sm:p-6 space-y-5">
 
               <!-- 头像 -->
-              <div v-if="leaderCardIllustUrl" class="relative">
+              <div v-if="leaderCardIllustUrl" class="relative rounded-lg overflow-hidden">
                 <img
                   :src="leaderCardIllustUrl"
                   alt="Player Illustration"
-                  class="w-full h-auto object-cover rounded-2xl"
+                  class="w-full h-auto object-cover block"
                 />
               </div>
 
               <!-- 基本资料 -->
-              <div class="text-center">
+              <div class="text-center space-y-1.5">
                 <div ref="usernameAnchor" class="flex items-center justify-center gap-1.5">
-                  <h2 class="min-w-0 break-all text-3xl sm:text-4xl font-bold text-md-on-surface">
+                  <h2 class="min-w-0 break-all text-2xl sm:text-3xl font-semibold tracking-tight text-md-on-surface">
                     {{ playerData.name || playerData.profile.userName || '&nbsp;' }}
                   </h2>
                   <PlayerNameHistory :key="playerData.uid" :uid="playerData.uid" :entries="playerData.name_history" :anchor="usernameAnchor" />
                 </div>
-                <div class="flex items-center justify-center text-md-on-surface-variant mt-1 text-sm font-medium">
-                  <span>UID: {{ playerData.profile.publishUserIdFlg ? playerData.profile.userId : t('player.privateId') }}</span>
-                  <span class="mx-2 opacity-30">|</span>
-                  <span>{{ t('player.rank', { rank: playerData.profile.rank }) }}</span>
+                <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-md-on-surface-variant tabular-nums">
+                  <span class="font-mono">
+                    UID {{ playerData.profile.publishUserIdFlg ? playerData.profile.userId : t('player.privateId') }}
+                  </span>
+                  <span class="text-md-outline" aria-hidden="true">·</span>
+                  <span>
+                    {{ t('player.rank', { rank: playerData.profile.rank }) }}
+                  </span>
                 </div>
               </div>
 
               <!-- 称号 -->
               <div
                 v-if="playerData.profile.userProfileDegreeMap && playerData.profile.userProfileDegreeMap.entries && allDegreesData"
-                class="pb-2 w-full overflow-visible"
+                class="w-full overflow-visible"
               >
-                <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-3 w-full">
+                <div class="flex flex-wrap justify-center items-center gap-2 w-full">
                   <DegreeDisplay
                     v-for="degree in playerData.profile.userProfileDegreeMap.entries"
                     :key="degree.degreeId"
@@ -71,18 +87,21 @@
               </div>
 
               <!-- 签名 -->
-              <div class="text-center px-4 py-2 bg-md-surface-container rounded-xl italic">
-                <p class="text-sm text-md-on-surface-variant">
-                  {{ playerData.profile.introduction || '' }}
+              <div
+                v-if="playerData.profile.introduction"
+                class="max-w-md mx-auto pt-4 border-t border-[var(--md-sys-color-border-subtle)] text-center"
+              >
+                <p class="text-[13px] leading-relaxed text-md-on-surface-variant break-words">
+                  {{ playerData.profile.introduction }}
                 </p>
               </div>
             </div>
 
             <!-- 右列：T10 记录、主乐队、综合力、乐队等级、角色等级、基建等级 -->
-            <div class="lg:w-1/2 p-4 sm:p-6 space-y-6 border-t lg:border-t-0 lg:border-l md-divider">
+            <div class="lg:w-[54%] xl:w-[56%] p-5 sm:p-6 space-y-6 border-t lg:border-t-0 lg:border-l border-[var(--md-sys-color-border-subtle)]">
 
             <!-- T10 记录（肝榜 + 歌榜） -->
-            <div class="pt-2 border-b md-divider pb-6">
+            <div class="border-b border-[var(--md-sys-color-border-subtle)] pb-6">
               <PlayerT10Grid
                 :records="mergedEventRecords"
                 :song-records="songRankingRecords"
@@ -90,13 +109,10 @@
               />
             </div>
 
-            <!-- 主乐队 (Responsive Scaling) -->
-            <div v-if="sortedCards" class="pb-2 overflow-hidden w-full">
-              <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.mainBand') }}</h3>
-              <div class="flex flex-nowrap justify-center items-start
-                          gap-0.5 sm:gap-1 md:gap-2
-                          scale-[0.7] xs:scale-[0.8] sm:scale-[0.9] md:scale-100
-                          transition-transform duration-300 origin-center w-full">
+            <!-- 主乐队 -->
+            <div v-if="sortedCards" class="w-full space-y-3">
+              <h3 class="md-section-title">{{ t('player.mainBand') }}</h3>
+              <div class="flex flex-nowrap justify-center items-start gap-1 sm:gap-2 overflow-x-auto pb-1">
                 <div
                   v-for="card in sortedCards"
                   :key="card.situationId"
@@ -112,112 +128,91 @@
                     :ripId="card.rip_id"
                     :skillLevel="card.skillLevel"
                     :limitBreakRank="card.limitBreakRank"
-                    :size="65"
+                    :size="62"
                   />
-                  <span class="mt-1 text-[11px] font-black text-md-primary tabular-nums leading-none">
-                    (+{{ card.cardBonus?.toLocaleString() || 0 }})
+                  <span class="mt-1 text-[11px] font-medium text-md-on-surface-variant tabular-nums leading-none">
+                    +{{ card.cardBonus?.toLocaleString() || 0 }}
                   </span>
                 </div>
               </div>
             </div>
 
             <!-- 综合力 -->
-            <div v-if="playerData.bp" class="mt-2 pb-2 overflow-hidden w-full">
+            <div v-if="playerData.bp" class="w-full space-y-3 pb-6 border-b border-[var(--md-sys-color-border-subtle)]">
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="md-section-title">{{ t('player.bandPower') }}</h3>
+                <div class="tabular-nums">
+                  <span class="text-[11px] font-medium text-md-on-surface-variant uppercase tracking-wider mr-1.5">TOTAL</span>
+                  <span class="text-lg font-semibold text-md-pt">{{ playerData.bp.total.toLocaleString() }}</span>
+                </div>
+              </div>
 
-              <h3 class="text-base font-bold text-md-on-surface mb-2 text-center">
-                {{ t('player.bandPower') }}
-              </h3>
-
-              <!-- 内容区（和主乐队同结构，但稍微窄一点） -->
-              <div class="flex flex-nowrap justify-center items-center scale-[0.8] sm:scale-[0.95] origin-center w-full">
-
-                <div class="w-full max-w-[420px]">
-
-                  <!-- 总数 -->
-                  <div class="flex justify-between items-end mb-2">
-                    <span class="text-[10px] font-bold text-md-primary uppercase tracking-widest">
-                      TOTAL
-                    </span>
-                    <span class="text-xl font-black text-md-pt tabular-nums">
-                      {{ playerData.bp.total.toLocaleString() }}
+              <div class="pt-1 grid grid-cols-3 gap-4 sm:gap-6">
+                <!-- Performance -->
+                <div>
+                  <div class="flex justify-between items-baseline text-[11px] mb-1.5">
+                    <span class="font-semibold text-rose-600 dark:text-rose-400">PERF</span>
+                    <span class="font-medium text-md-on-surface tabular-nums">
+                      {{ Math.round(playerData.bp.performance).toLocaleString() }}
                     </span>
                   </div>
+                  <div class="h-1 bg-md-surface-highest rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-rose-500 dark:bg-rose-400 rounded-full transition-all duration-300"
+                      :style="{ width: Math.min(100, playerData.bp.performance / (playerData.bp.total * 0.45) * 100) + '%' }"
+                    ></div>
+                  </div>
+                </div>
 
-                  <!-- 三属性 -->
-                  <div class="grid grid-cols-3 gap-3">
+                <!-- Technique -->
+                <div>
+                  <div class="flex justify-between items-baseline text-[11px] mb-1.5">
+                    <span class="font-semibold text-sky-600 dark:text-sky-400">TECH</span>
+                    <span class="font-medium text-md-on-surface tabular-nums">
+                      {{ Math.round(playerData.bp.technique).toLocaleString() }}
+                    </span>
+                  </div>
+                  <div class="h-1 bg-md-surface-highest rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-sky-500 dark:bg-sky-400 rounded-full transition-all duration-300"
+                      :style="{ width: Math.min(100, playerData.bp.technique / (playerData.bp.total * 0.45) * 100) + '%' }"
+                    ></div>
+                  </div>
+                </div>
 
-                    <!-- Performance -->
-                    <div>
-                      <div class="flex justify-between text-[10px] font-bold mb-1">
-                        <span class="text-pink-400">PERF</span>
-                        <span class="text-md-on-surface-variant tabular-nums">
-                          {{ Math.round(playerData.bp.performance).toLocaleString() }}
-                        </span>
-                      </div>
-
-                      <div class="h-1.5 bg-md-surface-container-highest rounded-full overflow-hidden">
-                        <div
-                          class="h-full bg-pink-400 transition-all duration-1000"
-                          :style="{ width: (playerData.bp.performance / (playerData.bp.total * 0.45) * 100) + '%' }"
-                        ></div>
-                      </div>
-                    </div>
-
-                    <!-- Technique -->
-                    <div>
-                      <div class="flex justify-between text-[10px] font-bold mb-1">
-                        <span class="text-blue-400">TECH</span>
-                        <span class="text-md-on-surface-variant tabular-nums">
-                          {{ Math.round(playerData.bp.technique).toLocaleString() }}
-                        </span>
-                      </div>
-
-                      <div class="h-1.5 bg-md-surface-container-highest rounded-full overflow-hidden">
-                        <div
-                          class="h-full bg-blue-400 transition-all duration-1000"
-                          :style="{ width: (playerData.bp.technique / (playerData.bp.total * 0.45) * 100) + '%' }"
-                        ></div>
-                      </div>
-                    </div>
-
-                    <!-- Visual -->
-                    <div>
-                      <div class="flex justify-between text-[10px] font-bold mb-1">
-                        <span class="text-orange-400">VIS</span>
-                        <span class="text-md-on-surface-variant tabular-nums">
-                          {{ Math.round(playerData.bp.visual).toLocaleString() }}
-                        </span>
-                      </div>
-
-                      <div class="h-1.5 bg-md-surface-container-highest rounded-full overflow-hidden">
-                        <div
-                          class="h-full bg-orange-400 transition-all duration-1000"
-                          :style="{ width: (playerData.bp.visual / (playerData.bp.total * 0.45) * 100) + '%' }"
-                        ></div>
-                      </div>
-                    </div>
+                <!-- Visual -->
+                <div>
+                  <div class="flex justify-between items-baseline text-[11px] mb-1.5">
+                    <span class="font-semibold text-amber-600 dark:text-amber-400">VIS</span>
+                    <span class="font-medium text-md-on-surface tabular-nums">
+                      {{ Math.round(playerData.bp.visual).toLocaleString() }}
+                    </span>
+                  </div>
+                  <div class="h-1 bg-md-surface-highest rounded-full overflow-hidden">
+                    <div
+                      class="h-full bg-amber-500 dark:bg-amber-400 rounded-full transition-all duration-300"
+                      :style="{ width: Math.min(100, playerData.bp.visual / (playerData.bp.total * 0.45) * 100) + '%' }"
+                    ></div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="border-b md-divider w-full pt-2"></div>
-
             <!-- 乐队等级 -->
-            <div v-if="playerData.profile.bandRankMap && playerData.profile.bandRankMap.entries" class="pb-6 border-b md-divider">
-              <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.bandRank') }}</h3>
-              <div class="flex flex-wrap justify-center gap-x-5 gap-y-3">
+            <div v-if="playerData.profile.bandRankMap && playerData.profile.bandRankMap.entries" class="pb-6 border-b border-[var(--md-sys-color-border-subtle)] space-y-3">
+              <h3 class="md-section-title">{{ t('player.bandRank') }}</h3>
+              <div class="flex flex-wrap justify-start gap-x-5 gap-y-3">
                 <div
                   v-for="(rank, bandId) in playerData.profile.bandRankMap.entries"
                   :key="bandId"
-                  class="flex flex-col items-center"
+                  class="flex flex-col items-center min-w-[36px]"
                 >
                   <img
                     :src="`https://bestdori.com/res/icon/band_${bandId}.svg`"
                     :alt="`Band ${bandId}`"
-                    class="h-8 w-8 mb-1"
+                    class="h-7 w-7 mb-1"
                   />
-                  <span class="text-xs font-black text-md-on-surface">{{ rank }}</span>
+                  <span class="text-xs font-semibold text-md-on-surface tabular-nums leading-none">{{ rank }}</span>
                 </div>
               </div>
             </div>
@@ -225,37 +220,39 @@
             <!-- 角色等级 -->
             <div
               v-if="playerData.profile.userCharacterRankMap && playerData.profile.userCharacterRankMap.entries"
+              class="space-y-3"
+              :class="{ 'pb-6 border-b border-[var(--md-sys-color-border-subtle)]': playerData.area_items && playerData.area_items.length }"
             >
-              <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.charRank') }}</h3>
-              <div class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-2 text-center">
+              <h3 class="md-section-title">{{ t('player.charRank') }}</h3>
+              <div class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-2.5 text-center">
                 <div
                   v-for="(char, charId) in playerData.profile.userCharacterRankMap.entries"
                   :key="charId"
                   class="flex flex-col items-center"
                 >
-                  <div class="h-7 w-7 rounded-full overflow-hidden border border-md-outline-variant mb-1 shadow-sm flex-shrink-0">
+                  <div class="h-7 w-7 rounded-full overflow-hidden border border-[var(--md-sys-color-border-subtle)] mb-1 flex-shrink-0">
                     <img
                       :src="`https://bestdori.com/res/icon/chara_icon_${charId}.png`"
                       :alt="`Character ${charId}`"
                       class="w-full h-full object-cover"
                     />
                   </div>
-                  <span class="text-[9px] font-black text-md-on-surface-variant leading-none">{{ char.rank }}</span>
+                  <span class="text-[10px] font-medium text-md-on-surface-variant tabular-nums leading-none">{{ char.rank }}</span>
                 </div>
               </div>
             </div>
 
             <!-- 基建等级 -->
-            <div v-if="playerData.area_items && playerData.area_items.length" class="pb-2">
-              <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.areaItems') }}</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div v-if="playerData.area_items && playerData.area_items.length" class="space-y-2.5">
+              <h3 class="md-section-title">{{ t('player.areaItems') }}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
                 <div
                   v-for="item in playerData.area_items"
                   :key="item.id"
-                  class="flex items-center justify-between gap-3 px-3 py-2 bg-md-surface-container-high rounded-xl"
+                  class="flex items-center justify-between gap-3 py-2 border-b border-[var(--md-sys-color-border-subtle)]"
                 >
-                  <span class="text-sm font-medium text-md-on-surface truncate">{{ item.names?.[locale] || item.name }}</span>
-                  <span class="text-sm font-black text-md-primary tabular-nums flex-shrink-0">Lv.{{ item.level }}</span>
+                  <span class="text-[13px] text-md-on-surface truncate">{{ item.names?.[locale] || item.name }}</span>
+                  <span class="text-xs font-semibold text-md-pt tabular-nums flex-shrink-0">Lv.{{ item.level }}</span>
                 </div>
               </div>
             </div>
@@ -265,12 +262,12 @@
         </div>
 
         <!-- 仅本地有归档记录但实时名片不可用时的提示头 -->
-        <div v-else class="md-elevated-card p-5 space-y-5">
+        <div v-else class="md-elevated-card p-4 sm:p-6 space-y-4">
           <div class="text-center space-y-1">
-            <div class="text-xl font-bold text-md-on-surface">UID: {{ searchedUid }}</div>
+            <div class="text-lg font-semibold font-mono tabular-nums text-md-on-surface">UID: {{ searchedUid }}</div>
             <p class="text-xs text-md-on-surface-variant">{{ t('player.localOnlyNotice') }}</p>
           </div>
-          <div v-if="mergedEventRecords.length > 0 || songRankingRecords.length > 0" class="pt-4 border-t md-divider">
+          <div v-if="mergedEventRecords.length > 0 || songRankingRecords.length > 0" class="pt-4 border-t border-[var(--md-sys-color-border-subtle)]">
             <PlayerT10Grid
               :records="mergedEventRecords"
               :song-records="songRankingRecords"
@@ -291,25 +288,25 @@
       </div>
 
       <!-- 未找到玩家 -->
-      <div v-else-if="searchedUid && !isLoading" class="text-center py-12">
-        <p class="text-2xl font-bold text-md-error">{{ t('player.notFound') }}</p>
-        <p class="text-md-on-surface-variant mt-2">UID: {{ searchedUid }}</p>
+      <div v-else-if="searchedUid && !isLoading" class="max-w-md mx-auto md-panel p-6 text-center space-y-1">
+        <p class="text-base font-semibold text-md-error">{{ t('player.notFound') }}</p>
+        <p class="text-xs font-mono tabular-nums text-md-on-surface-variant">UID: {{ searchedUid }}</p>
       </div>
 
       <!-- 初始提示 -->
-      <div v-else class="text-center py-12">
-        <p class="text-md-on-surface-variant">{{ t('player.emptyPrompt') }}</p>
+      <div v-else class="max-w-md mx-auto text-center py-8">
+        <p class="text-sm text-md-on-surface-variant">{{ t('player.emptyPrompt') }}</p>
       </div>
     </main>
 
     <!-- 页脚 -->
-    <footer class="mt-10 text-center text-xs text-md-on-surface-variant py-4 border-t md-divider">
+    <footer class="mt-8 text-center text-xs text-md-on-surface-variant py-4 border-t border-md-outline-variant">
       {{ t('common.builtByPrefix') }}<span>Garupa T10</span>{{ t('common.builtBySuffix') }}
       <a
         href="https://github.com/AsterZC19/Garupa-T10"
         target="_blank"
         rel="noopener"
-        class="underline hover:text-md-primary"
+        class="underline underline-offset-2 transition-colors hover:text-md-primary"
       >GitHub</a>
     </footer>
   </div>

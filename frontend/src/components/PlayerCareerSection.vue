@@ -1,12 +1,12 @@
 <template>
-  <div v-if="trendEvents.length > 0 || monthlyRecords.length > 0" class="space-y-6">
+  <div v-if="trendEvents.length > 0 || monthlyRecords.length > 0" class="space-y-4 sm:space-y-5">
     <!-- 历届活动 PT 曲线 -->
-    <section v-if="trendEvents.length > 0" class="md-elevated-card p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <section v-if="trendEvents.length > 0" class="md-elevated-card p-5 sm:p-6">
+      <div class="flex items-baseline gap-2 pb-3.5 border-b border-[var(--md-sys-color-border-subtle)]">
         <h3 class="md-section-title">
           <span>{{ t('player.eventTrends') }}</span>
         </h3>
-        <span class="text-xs text-md-on-surface-variant tabular-nums">
+        <span class="text-xs font-normal text-md-on-surface-variant tabular-nums">
           {{ trendEvents.length }}
         </span>
       </div>
@@ -14,11 +14,11 @@
       <!-- 多期个人曲线对比面板（勾选 >= 1 个有曲线的活动后展示） -->
       <div
         v-if="compareEventIds.length > 0"
-        class="mb-5 rounded-2xl bg-md-surface-low border border-md-outline-variant p-4"
+        class="py-4 border-b border-[var(--md-sys-color-border-subtle)]"
       >
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h4 class="text-sm font-bold text-md-on-surface">{{ t('player.compareTitle') }}</h4>
+            <h4 class="text-sm font-semibold text-md-on-surface tracking-tight">{{ t('player.compareTitle') }}</h4>
             <p v-if="compareEventIds.length < 2" class="text-xs text-md-on-surface-variant mt-0.5">
               {{ t('player.compareHint') }}
             </p>
@@ -26,7 +26,7 @@
           <button
             type="button"
             @click="compareEventIds = []"
-            class="md-text-button h-7 px-3 text-xs border border-md-outline-variant"
+            class="md-outlined-button !h-7 !px-2.5 !text-xs"
           >
             {{ t('player.compareClear') }}
           </button>
@@ -46,105 +46,103 @@
         </div>
       </div>
 
-      <!-- 活动曲线卡片网格 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- 活动曲线列表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
         <article
           v-for="ev in trendEvents"
           :key="ev.event_id"
-          class="rounded-2xl bg-md-surface-low border border-md-outline-variant p-4 flex flex-col gap-3 transition-colors hover:border-md-outline"
+          class="py-4 border-b border-[var(--md-sys-color-border-subtle)] flex flex-col gap-2.5"
           :class="{ 'lg:col-span-2': expandedEvents[ev.event_id] }"
         >
-          <!-- 头部：期数 + 类型 + 标题 + 跳转 -->
-          <div class="flex flex-wrap items-start justify-between gap-2">
+          <!-- 头部：期数 · 类型 · 名次 / 标题 / 跳转 -->
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-md-primary-container text-md-on-primary-container tabular-nums">
-                  #{{ ev.event_id }}
-                </span>
-                <span v-if="ev.event_type" class="md-chip text-[11px]">
-                  {{ eventTypeLabel(ev.event_type) }}
-                </span>
-                <span class="md-chip md-chip--outlined text-[11px] font-semibold tabular-nums">
-                  {{ t('player.rankPlace', { rank: ev.rank }) }}
-                </span>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums">
+                <span class="font-mono font-semibold text-md-primary">#{{ ev.event_id }}</span>
+                <template v-if="ev.event_type">
+                  <span class="text-md-outline" aria-hidden="true">·</span>
+                  <span class="text-md-on-surface-variant">{{ eventTypeLabel(ev.event_type) }}</span>
+                </template>
+                <span class="text-md-outline" aria-hidden="true">·</span>
+                <span class="font-semibold text-md-on-surface">{{ t('player.rankPlace', { rank: ev.rank }) }}</span>
               </div>
-              <h4 class="font-bold text-base text-md-on-surface leading-snug break-words">
+              <h4 class="font-semibold text-[15px] text-md-on-surface leading-snug break-words">
                 {{ ev.event_name || t('player.eventNum', { id: ev.event_id }) }}
               </h4>
-              <div v-if="ev.start_at" class="text-[11px] text-md-on-surface-variant tabular-nums">
+              <div v-if="ev.start_at" class="text-[11px] font-mono text-md-on-surface-variant tabular-nums">
                 {{ formatTs(ev.start_at) }} ~ {{ formatTs(ev.end_at) }}
               </div>
             </div>
 
             <router-link
               :to="`/${ev.event_id}`"
-              class="md-text-button h-7 px-2.5 text-xs border border-md-outline-variant flex-shrink-0"
+              class="md-outlined-button !h-7 !px-2.5 !text-xs flex-shrink-0"
             >
               {{ t('player.viewEventPage') }}
             </router-link>
           </div>
 
-          <!-- 当时冲榜名字/签名与 PT（同一卡片容器内左名右分） -->
+          <!-- 当时冲榜名字/签名与 PT -->
           <div
             v-if="(ev.pt !== null && ev.pt !== undefined) || (ev.has_local_detail && (ev.name_used || ev.signature))"
-            class="rounded-xl bg-md-surface-lowest border border-md-outline-variant px-3 py-2 flex flex-wrap items-center justify-between gap-3"
+            class="flex flex-wrap items-end justify-between gap-3 pt-1"
           >
             <div
               v-if="ev.has_local_detail && (ev.name_used || ev.signature)"
               class="min-w-0 flex-1 space-y-0.5 text-xs"
             >
-              <div v-if="ev.name_used" class="flex flex-wrap items-center gap-1.5">
+              <div v-if="ev.name_used" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span class="font-medium text-md-on-surface truncate">{{ ev.name_used }}</span>
                 <span
                   v-if="currentName && ev.name_used !== currentName"
-                  class="px-1.5 py-0.5 rounded bg-md-secondary-container text-md-on-secondary-container text-[10px] font-semibold"
+                  class="text-[11px] text-md-on-surface-variant"
                 >
                   {{ t('player.nameUsedAtEvent', { name: ev.name_used }) }}
                 </span>
               </div>
-              <p v-if="ev.signature" class="text-md-on-surface-variant italic break-words">
+              <p v-if="ev.signature" class="text-md-on-surface-variant break-words">
                 {{ ev.signature }}
               </p>
             </div>
 
             <div v-if="ev.pt !== null && ev.pt !== undefined" class="tabular-nums flex-shrink-0 ml-auto text-right">
-              <span class="text-xl font-black text-md-pt leading-tight">
+              <span class="text-lg font-semibold text-md-pt leading-tight">
                 {{ ev.pt.toLocaleString() }}
               </span>
-              <span class="text-[11px] font-semibold text-md-on-surface-variant ml-1">PT</span>
+              <span class="text-[11px] font-medium text-md-on-surface-variant ml-1">PT</span>
             </div>
           </div>
 
           <!-- 交互控制栏 -->
           <div
             v-if="ev.has_local_detail && ev.has_chart"
-            class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-md-outline-variant"
+            class="flex flex-wrap items-center justify-between gap-2 pt-1"
           >
             <button
               type="button"
               @click="toggleEventDetail(ev)"
-              class="md-text-button h-8 px-3 text-xs border border-md-outline-variant"
+              class="md-outlined-button !h-7 !px-2.5 !text-xs"
             >
               <span>{{ expandedEvents[ev.event_id] ? t('player.collapseDetail') : t('player.expandDetail') }}</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-3.5 w-3.5 transition-transform duration-200"
+                class="h-3.5 w-3.5 transition-transform duration-150"
                 :class="{ 'rotate-180': expandedEvents[ev.event_id] }"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                stroke-width="2"
+                stroke-width="1.65"
               >
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
 
-            <label class="inline-flex items-center gap-1.5 text-xs text-md-on-surface-variant cursor-pointer select-none px-2 py-1 rounded-full hover:bg-md-surface-high">
+            <label class="inline-flex items-center gap-1.5 text-xs text-md-on-surface-variant cursor-pointer select-none px-2 py-1 rounded-control hover:text-md-on-surface transition-colors">
               <input
                 type="checkbox"
                 :checked="compareEventIds.includes(ev.event_id)"
                 @change="toggleCompare(ev.event_id)"
-                class="rounded accent-current text-md-primary"
+                class="h-3.5 w-3.5 rounded-[3px] accent-[#0f766e] dark:accent-[#14b8a6]"
               />
               <span>{{ t('player.compareCheckbox') }}</span>
             </label>
@@ -153,7 +151,7 @@
           <!-- 展开详情：个人 PT 曲线 + 同场参考线 -->
           <div
             v-if="expandedEvents[ev.event_id]"
-            class="pt-3 border-t border-md-outline-variant space-y-3"
+            class="pt-3 border-t border-[var(--md-sys-color-border-subtle)] space-y-2.5"
           >
             <div v-if="loadingEvents[ev.event_id]" class="py-8 text-center text-xs text-md-on-surface-variant animate-pulse">
               {{ t('player.detailLoading') }}
@@ -166,7 +164,7 @@
                     <input
                       type="checkbox"
                       v-model="showRefsMap[ev.event_id]"
-                      class="rounded accent-current text-md-primary"
+                      class="h-3.5 w-3.5 rounded-[3px] accent-[#0f766e] dark:accent-[#14b8a6]"
                     />
                     <span>{{ t('player.showRefs') }}</span>
                   </label>
@@ -189,105 +187,103 @@
     </section>
 
     <!-- 月榜 PT 曲线（本地月榜有记录时展示） -->
-    <section v-if="monthlyRecords.length > 0" class="md-elevated-card p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <section v-if="monthlyRecords.length > 0" class="md-elevated-card p-5 sm:p-6">
+      <div class="flex items-baseline gap-2 pb-3.5 border-b border-[var(--md-sys-color-border-subtle)]">
         <h3 class="md-section-title">
           <span>{{ t('player.monthlyTrends') }}</span>
         </h3>
-        <span class="text-xs text-md-on-surface-variant tabular-nums">{{ monthlyRecords.length }}</span>
+        <span class="text-xs font-normal text-md-on-surface-variant tabular-nums">{{ monthlyRecords.length }}</span>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
         <article
           v-for="m in monthlyRecords"
           :key="m.monthly_id"
-          class="rounded-2xl bg-md-surface-low border border-md-outline-variant p-4 flex flex-col gap-3"
+          class="py-4 border-b border-[var(--md-sys-color-border-subtle)] flex flex-col gap-2.5"
           :class="{ 'lg:col-span-2': expandedMonthly[m.monthly_id] }"
         >
-          <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-md-primary-container text-md-on-primary-container tabular-nums">
-                  {{ t('player.monthlyNum', { id: m.monthly_id }) }}
-                </span>
-                <span class="md-chip md-chip--outlined text-[11px] font-semibold tabular-nums">
-                  {{ t('player.rankPlace', { rank: m.rank }) }}
-                </span>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums">
+                <span class="font-mono font-semibold text-md-primary">{{ t('player.monthlyNum', { id: m.monthly_id }) }}</span>
+                <span class="text-md-outline" aria-hidden="true">·</span>
+                <span class="font-semibold text-md-on-surface">{{ t('player.rankPlace', { rank: m.rank }) }}</span>
               </div>
-              <h4 class="font-bold text-base text-md-on-surface leading-snug break-words">
+              <h4 class="font-semibold text-[15px] text-md-on-surface leading-snug break-words">
                 {{ m.name || t('player.monthlyNum', { id: m.monthly_id }) }}
               </h4>
-              <div v-if="m.start_at" class="text-[11px] text-md-on-surface-variant tabular-nums">
+              <div v-if="m.start_at" class="text-[11px] font-mono text-md-on-surface-variant tabular-nums">
                 {{ formatTs(m.start_at) }} ~ {{ m.end_at ? formatTs(m.end_at) : '-' }}
               </div>
             </div>
 
             <router-link
               :to="`/monthly/${m.monthly_id}`"
-              class="md-text-button h-7 px-2.5 text-xs border border-md-outline-variant flex-shrink-0"
+              class="md-outlined-button !h-7 !px-2.5 !text-xs flex-shrink-0"
             >
               {{ t('player.viewMonthlyPage') }}
             </router-link>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <DegreeDisplay
-              v-if="m.degree_id && allDegreesData"
-              :degreeId="m.degree_id"
-              :allDegreesData="allDegreesData"
-              :displayWidth="136"
-            />
-            <div class="text-right tabular-nums ml-auto">
-              <div class="text-xl font-black text-md-pt leading-tight">
-                {{ m.pt.toLocaleString() }}
-                <span class="text-[11px] font-semibold text-md-on-surface-variant">PT</span>
+          <div class="flex flex-wrap items-end justify-between gap-3 pt-1">
+            <div
+              v-if="(m.degree_id && allDegreesData) || m.name_used || m.signature"
+              class="min-w-0 flex-1 space-y-1.5"
+            >
+              <DegreeDisplay
+                v-if="m.degree_id && allDegreesData"
+                :degreeId="m.degree_id"
+                :allDegreesData="allDegreesData"
+                :displayWidth="136"
+              />
+              <div v-if="m.name_used || m.signature" class="space-y-0.5 text-xs">
+                <div v-if="m.name_used" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span class="font-medium text-md-on-surface">{{ m.name_used }}</span>
+                  <span
+                    v-if="currentName && m.name_used !== currentName"
+                    class="text-[11px] text-md-on-surface-variant"
+                  >
+                    {{ t('player.nameUsedAtEvent', { name: m.name_used }) }}
+                  </span>
+                </div>
+                <p v-if="m.signature" class="text-md-on-surface-variant break-words">
+                  {{ m.signature }}
+                </p>
               </div>
             </div>
-          </div>
-
-          <div
-            v-if="m.name_used || m.signature"
-            class="rounded-xl bg-md-surface-lowest border border-md-outline-variant px-3 py-2 space-y-1 text-xs"
-          >
-            <div v-if="m.name_used" class="flex flex-wrap items-center gap-1.5">
-              <span class="font-medium text-md-on-surface">{{ m.name_used }}</span>
-              <span
-                v-if="currentName && m.name_used !== currentName"
-                class="px-1.5 py-0.5 rounded bg-md-secondary-container text-md-on-secondary-container text-[10px] font-semibold"
-              >
-                {{ t('player.nameUsedAtEvent', { name: m.name_used }) }}
+            <div class="text-right tabular-nums flex-shrink-0 ml-auto">
+              <span class="text-lg font-semibold text-md-pt leading-tight">
+                {{ m.pt.toLocaleString() }}
               </span>
+              <span class="text-[11px] font-medium text-md-on-surface-variant ml-1">PT</span>
             </div>
-            <p v-if="m.signature" class="text-md-on-surface-variant italic break-words">
-              {{ m.signature }}
-            </p>
           </div>
 
           <div
             v-if="m.has_chart"
-            class="flex items-center justify-between pt-2 border-t border-md-outline-variant"
+            class="flex items-center justify-between pt-1"
           >
             <button
               type="button"
               @click="toggleMonthlyDetail(m)"
-              class="md-text-button h-8 px-3 text-xs border border-md-outline-variant"
+              class="md-outlined-button !h-7 !px-2.5 !text-xs"
             >
               <span>{{ expandedMonthly[m.monthly_id] ? t('player.collapseDetail') : t('player.expandDetail') }}</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-3.5 w-3.5 transition-transform duration-200"
+                class="h-3.5 w-3.5 transition-transform duration-150"
                 :class="{ 'rotate-180': expandedMonthly[m.monthly_id] }"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
-                stroke-width="2"
+                stroke-width="1.65"
               >
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
           </div>
 
-          <div v-if="expandedMonthly[m.monthly_id]" class="pt-3 border-t border-md-outline-variant space-y-3">
+          <div v-if="expandedMonthly[m.monthly_id]" class="pt-3 border-t border-[var(--md-sys-color-border-subtle)] space-y-2.5">
             <div v-if="loadingMonthly[m.monthly_id]" class="py-8 text-center text-xs text-md-on-surface-variant animate-pulse">
               {{ t('player.detailLoading') }}
             </div>
@@ -297,7 +293,7 @@
                   <input
                     type="checkbox"
                     v-model="showMonthlyRefsMap[m.monthly_id]"
-                    class="rounded accent-current text-md-primary"
+                    class="h-3.5 w-3.5 rounded-[3px] accent-[#0f766e] dark:accent-[#14b8a6]"
                   />
                   <span>{{ t('player.showRefs') }}</span>
                 </label>

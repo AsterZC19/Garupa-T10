@@ -1,59 +1,134 @@
 <template>
   <div class="p-4 sm:p-6 max-w-7xl mx-auto">
-    <!-- 顶部：切换 + 刷新同一行；移动端月榜选择框换行到下一行 -->
-    <header class="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <ModeToggle model-value="monthly" @update:model-value="goEvent" class="order-1" />
-      <button @click="forceRefresh" :disabled="isRefreshing || isUpcoming" class="md-filled-button flex-shrink-0 min-w-28 order-2 md:order-3">
-        <span>{{ refreshButtonText }}</span>
-      </button>
-      <MdSelect
-        :options="monthlyOptions"
-        v-model="selectedMonthlyId"
-        class="w-full max-w-[300px] sm:max-w-sm order-3 md:order-2 md:w-auto md:flex-1"
-        :placeholder="t('monthly.selectPlaceholder')"
-      />
+    <!-- 顶部工具栏卡片：切换 + 月榜选择 + 刷新 -->
+    <header class="md-elevated-card p-3 sm:px-4 sm:py-3 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <ModeToggle model-value="monthly" @update:model-value="goEvent" class="order-1" />
+        <button @click="forceRefresh" :disabled="isRefreshing || isUpcoming" class="md-filled-button flex-shrink-0 min-w-[7.25rem] tabular-nums order-2 md:order-3">
+          <span>{{ refreshButtonText }}</span>
+        </button>
+        <MdSelect
+          :options="monthlyOptions"
+          v-model="selectedMonthlyId"
+          class="w-full md:max-w-md order-3 md:order-2 md:w-auto md:flex-1"
+          :placeholder="t('monthly.selectPlaceholder')"
+        />
+      </div>
     </header>
 
-    <!-- 月榜信息卡 -->
-    <section v-if="currentMonthly" class="mb-6" :class="{ 'opacity-50': isRefreshing }">
-      <div class="md-elevated-card p-5 flex flex-col-reverse md:flex-row items-center md:items-stretch justify-between gap-5">
-        <div class="flex-grow flex flex-col text-center min-w-0">
-          <div class="flex flex-col justify-center flex-1">
-            <h1 class="text-2xl font-bold mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-pink-400 hover:scale-105 transition-transform">
-              {{ currentMonthly.name || t('monthly.titleFallback') }}
-            </h1>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-md-on-surface-variant justify-center mb-2">
-              <span class="md-chip md-chip--primary">{{ t('monthly.chip') }}</span>
-              <span>{{ t('common.start') }}{{ formatTs(currentMonthly.start_at) }}</span>
-              <span>{{ t('common.end') }}{{ formatTs(currentMonthly.end_at) }}</span>
-              <span v-if="isUpcoming" class="md-chip">{{ t('common.upcomingChip') }}</span>
+    <!-- 月榜信息卡：标题 + 进度条 + KPI 概览 -->
+    <section v-if="currentMonthly" class="mb-4 transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
+      <div class="md-elevated-card p-4 sm:p-5">
+        <div class="flex flex-col-reverse md:flex-row items-center md:items-stretch justify-between gap-5">
+          <div class="flex-grow flex flex-col text-center min-w-0">
+            <div class="flex flex-col justify-center flex-1">
+              <h1 class="text-2xl font-bold mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-pink-400 hover:scale-105 transition-transform">
+                {{ currentMonthly.name || t('monthly.titleFallback') }}
+              </h1>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-[13px] text-md-on-surface-variant justify-center tabular-nums">
+                <span class="md-chip md-chip--primary">{{ t('monthly.chip') }}</span>
+                <span v-if="isUpcoming" class="md-chip md-chip--outlined">{{ t('common.upcomingChip') }}</span>
+              </div>
             </div>
           </div>
+          <div v-if="currentMonthly.banner_url" class="flex-shrink-0 flex items-center max-w-full">
+            <img :src="currentMonthly.banner_url" alt="Monthly Ranking Banner" class="max-w-full h-auto rounded-lg border border-md-outline-variant" />
+          </div>
         </div>
-        <div v-if="currentMonthly.banner_url" class="flex-shrink-0 flex items-center max-w-full">
-          <img :src="currentMonthly.banner_url" alt="Monthly Ranking Banner" class="max-w-full h-auto rounded-xl" />
+
+        <!-- 月榜进度条 -->
+        <div v-if="monthlyProgress" class="mt-4 pt-3.5" style="border-top: 1px solid var(--md-sys-color-border-subtle);">
+          <div class="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
+            <span class="font-medium text-md-on-surface">{{ monthlyProgress.percentLabel }}</span>
+            <span class="text-md-on-surface-variant">{{ monthlyProgress.statusText }}</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full overflow-hidden bg-md-surface-high">
+            <div
+              class="h-full rounded-full bg-md-primary transition-[width] duration-300"
+              :style="{ width: `${monthlyProgress.percent}%` }"
+            />
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-md-on-surface-variant mt-1.5 tabular-nums">
+            <span>{{ t('common.start') }}{{ formatTs(currentMonthly.start_at) }}</span>
+            <span>{{ t('common.end') }}{{ formatTs(currentMonthly.end_at) }}</span>
+          </div>
+        </div>
+
+        <!-- 紧凑 KPI 概览条 -->
+        <div
+          v-if="!isUpcoming && kpiSummary"
+          class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4 pt-3.5"
+          style="border-top: 1px solid var(--md-sys-color-border-subtle);"
+        >
+          <div class="min-w-0">
+            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.first }}</div>
+            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+              {{ kpiSummary.firstPt }}
+            </div>
+            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+              {{ kpiSummary.firstSub }}
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.cutoff }}</div>
+            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+              {{ kpiSummary.cutoffPt }}
+            </div>
+            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+              {{ kpiSummary.cutoffSub }}
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.fastest }}</div>
+            <div class="text-base sm:text-lg font-semibold text-md-increment tabular-nums leading-tight truncate">
+              {{ kpiSummary.fastestSpeed }}
+            </div>
+            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate" :title="kpiSummary.fastestSub">
+              {{ kpiSummary.fastestSub }}
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.active }}</div>
+            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+              {{ kpiSummary.activeRatio }}
+            </div>
+            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+              {{ kpiSummary.updatedShort }}
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <main class="space-y-8">
-      <!-- T10 时速 + 热力图 -->
-      <div v-if="!isUpcoming" :class="{ 'opacity-50': isRefreshing }">
-        <h3 class="md-section-title mb-3">
-          {{ t('monthly.t10SpeedTitle') }}
-        </h3>
-        <TopPlayersTable :players="topPlayers" :heatmap-data="heatmapData" />
+    <main class="space-y-4">
+      <!-- T10 时速 + 热力图卡片 -->
+      <div v-if="!isUpcoming" class="md-elevated-card overflow-hidden transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+          style="border-bottom: 1px solid var(--md-sys-color-border-subtle);"
+        >
+          <h3 class="md-section-title">
+            {{ t('monthly.t10SpeedTitle') }}
+          </h3>
+          <span class="text-[11px] tabular-nums text-md-on-surface-variant whitespace-nowrap">
+            {{ t('table.updatedAt', { time: tableUpdatedTime }) }}
+          </span>
+        </div>
+        <TopPlayersTable :players="topPlayers" :heatmap-data="heatmapData" embedded />
       </div>
 
-      <!-- 月榜曲线 -->
-      <div v-if="!isUpcoming">
-        <div class="flex items-center justify-between mb-4">
+      <!-- 月榜曲线卡片 -->
+      <div v-if="!isUpcoming" class="md-elevated-card overflow-hidden">
+        <div
+          class="flex items-center justify-between px-4 py-3"
+          style="border-bottom: 1px solid var(--md-sys-color-border-subtle);"
+        >
           <h3 class="md-section-title">
             {{ t('monthly.ptCurveTitle') }}
           </h3>
         </div>
-        <div class="md-elevated-card p-4">
-          <div v-if="isChartLoading" class="h-[700px] sm:h-[800px] md:h-[900px] flex items-center justify-center text-md-on-surface-variant">
+        <div class="p-3 sm:p-4">
+          <div v-if="isChartLoading" class="h-[680px] sm:h-[780px] md:h-[860px] flex items-center justify-center text-sm text-md-on-surface-variant">
             <span class="animate-pulse">{{ t('common.chartLoading') }}</span>
           </div>
           <ChartComponent v-else :series="chartSeries" :current-event="chartEvent" />
@@ -61,16 +136,16 @@
       </div>
 
       <!-- 未开始占位 -->
-      <div v-if="isUpcoming" class="md-elevated-card p-10 text-center">
-        <div class="text-2xl font-bold mb-2">{{ t('monthly.upcomingTitle') }}</div>
-        <div class="text-sm text-md-on-surface-variant mb-4">{{ t('monthly.upcomingSubtitle') }}</div>
-        <div class="text-5xl font-bold tabular-nums text-md-primary">{{ countdownText }}</div>
+      <div v-if="isUpcoming" class="md-elevated-card px-6 py-12 text-center">
+        <div class="text-lg font-semibold mb-1.5">{{ t('monthly.upcomingTitle') }}</div>
+        <div class="text-sm text-md-on-surface-variant mb-5">{{ t('monthly.upcomingSubtitle') }}</div>
+        <div class="text-4xl sm:text-5xl font-semibold tabular-nums tracking-tight text-md-primary">{{ countdownText }}</div>
       </div>
 
       <!-- 页脚 -->
-      <footer class="pt-6 text-center text-xs text-md-on-surface-variant">
+      <footer class="pt-3 pb-1 text-center text-xs text-md-on-surface-variant">
         {{ t('common.builtByPrefix') }}<span>Garupa T10</span>{{ t('common.builtBySuffix') }}
-        <a href="https://github.com/AsterZC19/Garupa-T10" target="_blank" rel="noopener" class="underline hover:text-md-primary">
+        <a href="https://github.com/AsterZC19/Garupa-T10" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-md-primary transition-colors">
           GitHub
         </a>
       </footer>
@@ -89,7 +164,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { formatTs } from '../utils.js'
 import { useI18n } from '../i18n.js'
 
-const { t, formatCountdown } = useI18n()
+const { t, formatCountdown, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -128,6 +203,140 @@ const chartEvent = computed(() => {
 const countdownText = computed(() => {
   if (!isUpcoming.value || !currentMonthly.value) return ''
   return formatCountdown(currentMonthly.value.start_at - nowTs.value)
+})
+
+function formatCompactDuration(ms) {
+  const safe = Math.max(0, ms)
+  const totalMin = Math.floor(safe / 60000)
+  const d = Math.floor(totalMin / 1440)
+  const h = Math.floor((totalMin % 1440) / 60)
+  const m = totalMin % 60
+  if (locale.value === 'en') {
+    if (d > 0) return `${d}d ${h}h`
+    if (h > 0) return `${h}h ${m}m`
+    return `${m}m`
+  }
+  if (locale.value === 'ja') {
+    if (d > 0) return `${d}日 ${h}時間`
+    if (h > 0) return `${h}時間 ${m}分`
+    return `${m}分`
+  }
+  if (d > 0) return `${d} 天 ${h} 小时`
+  if (h > 0) return `${h} 小时 ${m} 分`
+  return `${m} 分钟`
+}
+
+const monthlyProgress = computed(() => {
+  const m = currentMonthly.value
+  if (!m || typeof m.start_at !== 'number' || typeof m.end_at !== 'number' || m.end_at <= m.start_at) {
+    return null
+  }
+  const total = m.end_at - m.start_at
+  const now = nowTs.value
+  if (now < m.start_at) {
+    return {
+      percent: 0,
+      percentLabel: '0%',
+      statusText: locale.value === 'en' ? 'Not started' : locale.value === 'ja' ? '開催前' : '未开始',
+    }
+  }
+  if (now >= m.end_at) {
+    return {
+      percent: 100,
+      percentLabel: '100%',
+      statusText: locale.value === 'en' ? 'Ended' : locale.value === 'ja' ? '終了' : '已结束',
+    }
+  }
+  const elapsed = now - m.start_at
+  const remaining = m.end_at - now
+  const pct = Math.max(0, Math.min(100, (elapsed / total) * 100))
+  const eStr = formatCompactDuration(elapsed)
+  const rStr = formatCompactDuration(remaining)
+  const statusText = locale.value === 'en'
+    ? `Elapsed ${eStr} · ${rStr} left`
+    : locale.value === 'ja'
+      ? `経過 ${eStr} · 残り ${rStr}`
+      : `已进行 ${eStr} · 剩余 ${rStr}`
+  return {
+    percent: pct,
+    percentLabel: `${pct.toFixed(1)}%`,
+    statusText,
+  }
+})
+
+const kpiLabels = computed(() => {
+  if (locale.value === 'en') {
+    return { first: 'T1 Score', cutoff: 'T10 Score', fastest: 'Peak Speed', active: 'Active' }
+  }
+  if (locale.value === 'ja') {
+    return { first: 'T1 スコア', cutoff: 'T10 スコア', fastest: '最高時速', active: 'アクティブ' }
+  }
+  return { first: 'T1 分数', cutoff: 'T10 分数', fastest: '最高时速', active: '当前活跃' }
+})
+
+const tableUpdatedTime = computed(() => {
+  const timestamps = (topPlayers.value || [])
+    .map(p => p.score_updated_at)
+    .filter(ts => typeof ts === 'number')
+  if (!timestamps.length) return '-'
+  return formatTs(Math.max(...timestamps))
+})
+
+const kpiSummary = computed(() => {
+  const list = topPlayers.value || []
+  if (!list.length) return null
+  const first = list[0]
+  const second = list[1]
+  const last = list[list.length - 1]
+  const firstPtNum = typeof first?.pt === 'number' ? first.pt : null
+  const secondPtNum = typeof second?.pt === 'number' ? second.pt : null
+  const lastPtNum = typeof last?.pt === 'number' ? last.pt : null
+
+  const firstPt = firstPtNum !== null ? `${firstPtNum.toLocaleString()} PT` : '—'
+  const firstSub = firstPtNum !== null && secondPtNum !== null
+    ? (locale.value === 'en'
+        ? `Lead T2 +${(firstPtNum - secondPtNum).toLocaleString()}`
+        : locale.value === 'ja'
+          ? `T2 差 +${(firstPtNum - secondPtNum).toLocaleString()}`
+          : `领先 T2 +${(firstPtNum - secondPtNum).toLocaleString()}`)
+    : '—'
+
+  const cutoffPt = lastPtNum !== null ? `${lastPtNum.toLocaleString()} PT` : '—'
+  const cutoffSub = typeof last?.hourly_speed === 'number' && last.hourly_speed > 0
+    ? (locale.value === 'en'
+        ? `Speed +${last.hourly_speed.toLocaleString()} PT/h`
+        : `${locale.value === 'ja' ? '時速' : '时速'} +${last.hourly_speed.toLocaleString()} PT/h`)
+    : (firstPtNum !== null && lastPtNum !== null
+        ? (locale.value === 'en'
+            ? `Gap T1 -${(firstPtNum - lastPtNum).toLocaleString()}`
+            : locale.value === 'ja'
+              ? `T1 差 -${(firstPtNum - lastPtNum).toLocaleString()}`
+              : `距 T1 -${(firstPtNum - lastPtNum).toLocaleString()}`)
+        : '—')
+
+  let fastestPlayer = null
+  let activeCount = 0
+  for (const p of list) {
+    if (typeof p?.hourly_speed === 'number' && p.hourly_speed > 0) {
+      activeCount++
+      if (!fastestPlayer || p.hourly_speed > fastestPlayer.hourly_speed) {
+        fastestPlayer = p
+      }
+    }
+  }
+  const fastestSpeed = fastestPlayer ? `+${fastestPlayer.hourly_speed.toLocaleString()} PT/h` : '—'
+  const fastestSub = fastestPlayer ? `T${fastestPlayer.rank || '-'} ${fastestPlayer.name || ''}`.trim() : '—'
+
+  const activeRatio = `${activeCount} / ${list.length}`
+  const timestamps = list.map(p => p.score_updated_at).filter(ts => typeof ts === 'number')
+  const timeStr = timestamps.length ? formatTs(Math.max(...timestamps), 'time') : '—'
+  const updatedShort = locale.value === 'en'
+    ? `Updated ${timeStr}`
+    : locale.value === 'ja'
+      ? `更新 ${timeStr}`
+      : `更新于 ${timeStr}`
+
+  return { firstPt, firstSub, cutoffPt, cutoffSub, fastestSpeed, fastestSub, activeRatio, updatedShort }
 })
 
 const isRefreshing = ref(false)

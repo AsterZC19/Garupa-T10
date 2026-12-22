@@ -7,10 +7,10 @@
     aria-haspopup="dialog"
     :aria-expanded="isOpen"
     :aria-controls="popupId"
-    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-md-on-surface-variant hover:bg-md-surface-container-high hover:text-md-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-md-primary"
+    class="md-icon-button !h-7 !w-7 shrink-0"
     @click="toggle"
   >
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" class="h-4 w-4">
       <path d="M3 11a9 9 0 1 1 2.6 7M3 5v6h6" stroke-linecap="round" stroke-linejoin="round" />
       <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
@@ -22,22 +22,22 @@
     role="dialog"
     :aria-labelledby="popupId + '-title'"
     :style="position"
-    class="fixed m-0 box-border rounded-2xl border border-md-outline-variant bg-md-surface-container-high p-4 sm:p-5 text-left text-md-on-surface shadow-xl"
+    class="fixed m-0 box-border rounded-card border border-md-outline-variant bg-md-surface-lowest p-3.5 text-left text-md-on-surface shadow-md-elevation-2"
     @toggle="isOpen = $event.newState === 'open'"
   >
-    <div class="flex items-center justify-between gap-3 mb-2">
-      <h3 :id="popupId + '-title'" class="text-xs font-semibold">{{ t('player.nameHistory') }}</h3>
-      <button type="button" :aria-label="t('player.closeNameHistory')" class="flex h-6 w-6 items-center justify-center rounded-full text-md-on-surface-variant hover:bg-md-surface-container-highest focus-visible:outline focus-visible:outline-md-primary" @click="close">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round" /></svg>
+    <div class="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-[var(--md-sys-color-border-subtle)]">
+      <h3 :id="popupId + '-title'" class="text-xs font-semibold text-md-on-surface tracking-tight">{{ t('player.nameHistory') }}</h3>
+      <button type="button" :aria-label="t('player.closeNameHistory')" class="md-icon-button !h-6 !w-6 shrink-0" @click="close">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" class="h-3.5 w-3.5"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round" /></svg>
       </button>
     </div>
-    <ul v-if="entries?.length" class="max-h-[min(20rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain divide-y divide-md-outline-variant">
-      <li v-for="entry in entries" :key="entry.id" class="py-2 first:pt-0 last:pb-0">
-        <p class="whitespace-pre-wrap break-all text-xs leading-4">{{ entry.name }}</p>
-        <time :datetime="new Date(entry.first_seen).toISOString()" class="mt-0.5 block text-[10px] leading-4 tabular-nums text-md-on-surface-variant">{{ new Date(entry.first_seen).toLocaleString(dateLocaleTag, { hour12: false }) }}</time>
+    <ul v-if="entries?.length" class="max-h-[min(20rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain divide-y divide-[var(--md-sys-color-border-subtle)]">
+      <li v-for="entry in entries" :key="entry.id" class="py-2 first:pt-0.5 last:pb-0.5">
+        <p class="whitespace-pre-wrap break-all text-[13px] font-medium leading-snug text-md-on-surface">{{ entry.name }}</p>
+        <time :datetime="new Date(entry.first_seen).toISOString()" class="mt-0.5 block text-[11px] font-mono leading-4 tabular-nums text-md-on-surface-variant">{{ new Date(entry.first_seen).toLocaleString(dateLocaleTag, { hour12: false }) }}</time>
       </li>
     </ul>
-    <p v-else class="text-xs text-md-on-surface-variant">{{ t('player.noNameHistory') }}</p>
+    <p v-else class="py-1 text-xs text-md-on-surface-variant">{{ t('player.noNameHistory') }}</p>
   </div>
 </template>
 

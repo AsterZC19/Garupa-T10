@@ -121,59 +121,59 @@ onBeforeUnmount(() => {
 <style scoped>
 .md-select-trigger {
   width: 100%;
-  height: 2.5rem;
-  padding: 0 0.9rem 0 1rem;
+  height: 2.25rem;
+  padding: 0 0.7rem 0 0.85rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  background-color: var(--md-sys-color-surface-container-low);
+  background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
   border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 10px;
-  font-size: 0.875rem;
+  border-radius: var(--radius-control);
+  font-size: 0.8125rem;
   text-align: left;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 .md-select-trigger:hover {
-  background-color: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline);
+  background-color: var(--md-sys-color-surface-container-low);
 }
 .md-select-trigger.is-open {
   border-color: var(--md-sys-color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
 }
 
 .md-select-chevron {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--md-sys-color-on-surface-variant);
-  transition: transform 0.2s ease;
+  transition: transform 0.16s ease;
 }
 
 .md-select-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 5px);
   left: 0;
   right: 0;
   z-index: 50;
   background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   box-shadow: var(--md-elevation-2);
   max-height: 18rem;
   overflow-y: auto;
-  padding: 6px;
+  padding: 4px;
 }
 
 .md-select-item {
   width: 100%;
-  padding: 0.6rem 0.85rem;
+  padding: 0.45rem 0.65rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
   color: var(--md-sys-color-on-surface);
   text-align: left;
   transition: background-color 0.12s ease;
@@ -184,24 +184,25 @@ onBeforeUnmount(() => {
   outline: none;
 }
 .md-select-item.is-selected {
-  color: var(--md-sys-color-primary);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
   font-weight: 600;
 }
 
 .md-select-check {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 /* 弹出动画 */
 .md-pop-enter-active,
 .md-pop-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.12s ease, transform 0.12s ease;
   transform-origin: top;
 }
 .md-pop-enter-from,
 .md-pop-leave-to {
   opacity: 0;
-  transform: scaleY(0.96) translateY(-4px);
+  transform: scaleY(0.97) translateY(-3px);
 }
 </style>

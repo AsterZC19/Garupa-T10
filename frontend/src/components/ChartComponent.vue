@@ -1,21 +1,37 @@
 <template>
-  <div class="relative w-full h-[700px] sm:h-[800px] md:h-[900px]">
-    <div class="flex justify-end gap-2 mb-2">
-      <button @click="hideAll" class="md-text-button text-xs">{{ t('chart.hideAll') }}</button>
-      <button @click="showAll" class="md-text-button text-xs">{{ t('chart.showAll') }}</button>
+  <div class="flex flex-col w-full h-[680px] sm:h-[780px] md:h-[860px]">
+    <div class="flex justify-end gap-1.5 mb-2 flex-shrink-0">
+      <button type="button" @click="hideAll" class="md-outlined-button !h-7 !px-2.5 !text-xs">{{ t('chart.hideAll') }}</button>
+      <button type="button" @click="showAll" class="md-outlined-button !h-7 !px-2.5 !text-xs">{{ t('chart.showAll') }}</button>
     </div>
-    <canvas ref="canvasRef" class="w-full h-full block"></canvas>
-    <div ref="controlsRef" class="absolute flex items-start gap-2" style="left: -9999px; top: 0;">
-      <div class="flex flex-col gap-1">
-        <button @click="zoomIn" class="chart-ctrl-btn">+</button>
-        <button @click="zoomOut" class="chart-ctrl-btn">-</button>
-        <button @click="resetZoom" class="chart-ctrl-btn">↺</button>
-      </div>
-      <div class="grid grid-cols-3 gap-1">
-        <button @click="panChart(0, 50)" class="chart-ctrl-btn col-start-2">↑</button>
-        <button @click="panChart(50, 0)" class="chart-ctrl-btn col-start-1 row-start-2">←</button>
-        <button @click="panChart(-50, 0)" class="chart-ctrl-btn col-start-3 row-start-2">→</button>
-        <button @click="panChart(0, -50)" class="chart-ctrl-btn col-start-2 row-start-3">↓</button>
+    <div class="relative flex-1 min-h-0 w-full">
+      <canvas ref="canvasRef" class="w-full h-full block"></canvas>
+      <div ref="controlsRef" class="absolute flex items-start gap-1.5" style="left: -9999px; top: 0;">
+        <div class="flex flex-col gap-1">
+          <button type="button" @click="zoomIn" class="chart-ctrl-btn" aria-label="Zoom in">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9" /></svg>
+          </button>
+          <button type="button" @click="zoomOut" class="chart-ctrl-btn" aria-label="Zoom out">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3.5 8h9" /></svg>
+          </button>
+          <button type="button" @click="resetZoom" class="chart-ctrl-btn" aria-label="Reset zoom">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8a4.5 4.5 0 1 1 1.32 3.18M3.5 11.5V8H7" /></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <button type="button" @click="panChart(0, 50)" class="chart-ctrl-btn col-start-2" aria-label="Pan up">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4" /></svg>
+          </button>
+          <button type="button" @click="panChart(50, 0)" class="chart-ctrl-btn col-start-1 row-start-2" aria-label="Pan left">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4L6 8l4 4" /></svg>
+          </button>
+          <button type="button" @click="panChart(-50, 0)" class="chart-ctrl-btn col-start-3 row-start-2" aria-label="Pan right">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4" /></svg>
+          </button>
+          <button type="button" @click="panChart(0, -50)" class="chart-ctrl-btn col-start-2 row-start-3" aria-label="Pan down">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -89,52 +105,67 @@ function panChart(x, y) {
   chart.pan({ x, y }, undefined, 'default');
 }
 
+// 克制、高区分度的 20 色日间数据可视化调色板
 const lightColorPalette = [
-  '#5B8FF9', // Light Blue
-  '#FF69B4', // Hot Pink
-  '#6A0DAD', // Purple
-  '#00BFFF', // Deep Sky Blue
-  '#FF1493', // Deep Pink
-  '#8A2BE2', // Blue Violet
-  '#4169E1', // Royal Blue
-  '#C71585', // Medium Violet Red
-  '#9370DB', // Medium Purple
-  '#1E90FF', // Dodger Blue
-  '#FFB6C1', // Light Pink
-  '#483D8B', // Dark Slate Blue
-  '#F08080', // Light Coral (as a warm contrast)
-  '#ADD8E6', // Light Blue
-  '#DA70D6', // Orchid
-  '#00008B', // Dark Blue
-  '#FFC0CB', // Pink
-  '#7B68EE', // Medium Slate Blue
-  '#20B2AA', // Light Sea Green (as a cool contrast)
-  '#BA55D3'  // Medium Orchid
+  '#0f766e', // Teal
+  '#d14975', // Rose
+  '#2563a6', // Cerulean
+  '#c47a1b', // Amber Ochre
+  '#6e54b5', // Slate Violet
+  '#1b8ca8', // Teal Cyan
+  '#b84239', // Brick Red
+  '#56791e', // Moss
+  '#3f51b5', // Indigo
+  '#a64d8f', // Plum
+  '#457b9d', // Steel Blue
+  '#cc6b49', // Terracotta
+  '#2e7d8a', // Deep Cyan
+  '#8c6239', // Bronze
+  '#5b6778', // Cool Slate
+  '#ad3f6a', // Berry
+  '#3a7d44', // Forest
+  '#7e57c2', // Muted Purple
+  '#1976a3', // Ocean
+  '#b85d19'  // Burnt Sienna
 ];
 
-// 夜间模式柔和折线配色：替换过暗的深蓝/深紫，确保在柔和暗底上清晰且不刺眼
+// 夜间模式高可读柔和调色板（避免过暗或荧光刺眼）
 const darkColorPalette = [
-  '#7AA7FF', // Soft Sky Blue
-  '#FF85C2', // Soft Hot Pink
-  '#B88CFF', // Soft Lavender Purple
-  '#5CD6FF', // Soft Cyan Blue
-  '#FF66B3', // Soft Rose Pink
-  '#A67BFF', // Soft Violet
-  '#6E9BFF', // Soft Royal Blue
-  '#F06292', // Soft Magenta Rose
-  '#B39DDB', // Soft Medium Purple
-  '#4FC3F7', // Soft Dodger Blue
-  '#F8BBD0', // Pastel Pink
-  '#8C9EFF', // Soft Indigo
-  '#F48FB1', // Soft Coral Pink
-  '#90CAF9', // Light Sky Blue
-  '#CE93D8', // Soft Orchid
-  '#64B5F6', // Soft Azure
-  '#FFCCBC', // Soft Peach
-  '#9FA8DA', // Soft Slate Blue
-  '#4DB6AC', // Soft Teal Green
-  '#BA68C8'  // Soft Medium Orchid
+  '#2dd4bf', // Soft Teal
+  '#e87ba0', // Soft Rose
+  '#6aa7eb', // Soft Cerulean
+  '#e5a54b', // Soft Amber
+  '#a08be3', // Soft Violet
+  '#4ebbd6', // Soft Cyan
+  '#e07a72', // Soft Coral Red
+  '#90b857', // Soft Moss
+  '#8095eb', // Soft Indigo
+  '#cf82bd', // Soft Plum
+  '#78abc9', // Soft Steel
+  '#e39476', // Soft Terracotta
+  '#64b3bf', // Soft Teal
+  '#bf9971', // Soft Bronze
+  '#9aa6b8', // Soft Slate
+  '#d9799f', // Soft Berry
+  '#6cb878', // Soft Forest
+  '#b393eb', // Soft Purple
+  '#5aa8d4', // Soft Ocean
+  '#e08e55'  // Soft Sienna
 ];
+
+function formatCompactAxis(value) {
+  if (typeof value !== 'number') return value
+  const abs = Math.abs(value)
+  if (abs >= 1_000_000) {
+    const num = value / 1_000_000
+    return `${Number.isInteger(num) ? num.toFixed(0) : num.toFixed(1)}M`
+  }
+  if (abs >= 1_000) {
+    const num = value / 1_000
+    return `${Number.isInteger(num) ? num.toFixed(0) : num.toFixed(0)}K`
+  }
+  return value.toLocaleString()
+}
 
 function downsamplePoints(points, maxPoints) {
   if (!points || points.length <= maxPoints) return points
@@ -163,12 +194,13 @@ function buildDatasets(series, event) {
     return {
       label: userSeries.name || uid,
       data: sampled.map(p => ({ x: p.t, y: p.pt })),
-      tension: 0.1,
-      pointRadius: 1,
+      tension: 0.12,
+      pointRadius: 0,
       pointHoverRadius: 4,
-      borderWidth: 2,
+      pointHoverBorderWidth: 1.5,
+      borderWidth: 1.75,
       borderColor: color,
-      backgroundColor: color + '33'
+      backgroundColor: color
     }
   })
 }
@@ -180,19 +212,30 @@ const draw = () => {
   const eventChanged = currentEventId !== lastEventId
   const datasets = buildDatasets(props.series, props.currentEvent)
 
-  const gridColor = cssVar('--md-sys-color-outline-variant') || '#e0e0e0'
-  const tickColor = cssVar('--md-sys-color-on-surface-variant') || '#666'
-  const labelColor = cssVar('--md-sys-color-on-surface') || '#111'
-  // 提示框底色用「表面」色：亮色下是淡蓝白，深色下是深色 —— 不再用 inverse-surface（亮色下是黑的）
+  const gridColor = cssVar('--chart-grid') || cssVar('--md-sys-color-outline-variant') || '#e8ebf0'
+  const tickColor = cssVar('--chart-axis') || cssVar('--md-sys-color-on-surface-variant') || '#6b7280'
+  const labelColor = cssVar('--md-sys-color-on-surface') || '#111827'
+  const tooltipText = cssVar('--chart-tooltip-text') || labelColor
   const tooltipOpts = {
-    backgroundColor: cssVar('--md-sys-color-surface') || '#ffffff',
-    titleColor: cssVar('--md-sys-color-on-surface') || '#111',
-    bodyColor: cssVar('--md-sys-color-on-surface') || '#111',
-    borderColor: cssVar('--md-sys-color-outline-variant') || '#ddd',
+    backgroundColor: cssVar('--chart-tooltip-bg') || cssVar('--md-sys-color-surface') || '#ffffff',
+    titleColor: tooltipText,
+    bodyColor: tooltipText,
+    borderColor: cssVar('--chart-tooltip-border') || cssVar('--md-sys-color-outline-variant') || '#d6dae2',
     borderWidth: 1,
-    padding: 10,
-    cornerRadius: 8,
-    boxPadding: 4,
+    padding: { x: 10, y: 8 },
+    cornerRadius: 6,
+    boxPadding: 5,
+    caretSize: 5,
+    displayColors: true,
+    titleFont: { size: 12, weight: '600' },
+    bodyFont: { size: 12 },
+    callbacks: {
+      label(ctx) {
+        const name = ctx.dataset?.label || ''
+        const val = typeof ctx.parsed?.y === 'number' ? ctx.parsed.y.toLocaleString() : ctx.parsed?.y
+        return ` ${name}: ${val}`
+      }
+    }
   }
 
   if (chart && !eventChanged) {
@@ -234,8 +277,12 @@ const draw = () => {
           position: 'top',
           fullSize: true,
           labels: {
-            boxWidth: 12,
-            font: { size: 12 },
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: true,
+            pointStyle: 'rectRounded',
+            padding: 12,
+            font: { size: 11.5 },
             color: labelColor
           }
         },
@@ -267,8 +314,9 @@ const draw = () => {
           type: 'time',
           min: props.currentEvent.start_at,
           max: props.currentEvent.end_at,
-          grid: { color: gridColor },
-          ticks: { color: tickColor },
+          border: { display: false },
+          grid: { color: gridColor, tickLength: 0 },
+          ticks: { color: tickColor, padding: 6, font: { size: 11 } },
           adapters: {
             date: {
               locale: chartDateLocale.value
@@ -284,8 +332,14 @@ const draw = () => {
         },
         y: {
           beginAtZero: false,
-          grid: { color: gridColor },
-          ticks: { color: tickColor }
+          border: { display: false },
+          grid: { color: gridColor, tickLength: 0 },
+          ticks: {
+            color: tickColor,
+            padding: 8,
+            font: { size: 11 },
+            callback: formatCompactAxis
+          }
         }
       }
     }
@@ -300,8 +354,8 @@ const draw = () => {
 
   // Position controls inside the chart area
   if (controlsRef.value && chart.chartArea) {
-    controlsRef.value.style.left = `${chart.chartArea.left + 0}px`
-    controlsRef.value.style.top = `${chart.chartArea.top + 40}px`
+    controlsRef.value.style.left = `${chart.chartArea.left + 8}px`
+    controlsRef.value.style.top = `${chart.chartArea.top + 8}px`
   }
 }
 
@@ -324,15 +378,16 @@ watch([() => props.series, () => props.currentEvent, isDark, locale], draw, { fl
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem;
-  border-radius: 9999px;
+  border-radius: 6px;
   color: var(--md-sys-color-on-surface-variant);
-  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 80%, transparent);
+  background-color: var(--md-sys-color-surface-container-lowest);
   border: 1px solid var(--md-sys-color-outline-variant);
-  backdrop-filter: blur(4px);
-  transition: background-color 0.15s ease;
+  box-shadow: var(--md-elevation-1);
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .chart-ctrl-btn:hover {
-  background-color: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  background-color: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline);
 }
 </style>

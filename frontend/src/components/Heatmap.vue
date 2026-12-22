@@ -76,33 +76,36 @@ function cellTitle(cell) {
 
 .heatmap-grid {
   display: grid;
-  gap: 1.5px;
+  gap: 2px;
   width: 100%;
   min-width: max-content;
 }
 
 .heatmap-cell {
-  aspect-ratio: 2.4 / 1; /* 扁色条，但比 3:1 稍高，保证可读 */
-  border-radius: 2px;
+  aspect-ratio: 1.9 / 1;
+  border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: default;
-  transition: filter 0.1s ease;
-  min-width: 14px;
+  min-width: 15px;
 }
 
 .heatmap-cell:hover {
-  filter: brightness(1.15);
+  outline: 1.5px solid var(--md-sys-color-primary);
+  outline-offset: -1px;
   position: relative;
+  z-index: 1;
 }
 
 .heatmap-edge-label {
-  font-size: 9px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
   color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
 }

@@ -2,22 +2,28 @@
   <div>
     <!-- 肝榜 T10 记录 -->
     <div>
-      <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.t10Records') }}</h3>
+      <div class="flex items-baseline gap-2 mb-3.5">
+        <h3 class="md-section-title">{{ t('player.t10Records') }}</h3>
+        <span v-if="records.length > 0" class="text-xs font-normal text-md-on-surface-variant tabular-nums">
+          {{ records.length }}
+        </span>
+      </div>
 
       <div v-if="records.length > 0" :class="gridClass">
-        <div
+        <router-link
           v-for="degree in records"
           :key="degree.event_id"
-          class="p-2 bg-md-surface-high hover:bg-md-surface-highest rounded-xl transition-all duration-200 flex flex-col items-center border border-transparent hover:border-md-primary"
+          :to="'/' + degree.event_id"
+          class="group py-2 px-1.5 rounded-control hover:bg-md-surface-high transition-colors flex flex-col items-center gap-1.5 min-w-0"
         >
-          <router-link :to="'/' + degree.event_id" class="text-center mb-1">
-            <p class="font-bold text-md-primary text-[10px]">
+          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[11px] tabular-nums leading-none">
+            <span class="font-medium text-md-on-surface-variant group-hover:text-md-primary truncate transition-colors">
               {{ t('player.eventNum', { id: degree.event_id }) }}
-            </p>
-            <p class="text-[11px] text-md-on-surface-variant font-medium">
-              {{ t('player.rankPlace', { rank: degree.rank }) }}
-            </p>
-          </router-link>
+            </span>
+            <span class="font-semibold text-md-on-surface shrink-0">
+              #{{ degree.rank }}
+            </span>
+          </div>
 
           <div class="w-full min-h-6 flex justify-center items-center overflow-visible">
             <DegreeDisplay
@@ -26,45 +32,53 @@
               :displayWidth="104"
             />
           </div>
-        </div>
+        </router-link>
       </div>
 
-      <div v-else class="text-center py-6">
-        <p class="text-md-on-surface-variant text-sm">{{ t('player.noT10Records') }}</p>
+      <div v-else class="py-3">
+        <p class="text-md-on-surface-variant text-xs">{{ t('player.noT10Records') }}</p>
       </div>
     </div>
 
     <!-- 歌榜 T10 记录 -->
-    <div class="mt-5 pt-4 border-t md-divider">
-      <h3 class="text-lg font-bold text-md-on-surface mb-4 text-center">{{ t('player.songRankingRecords') }}</h3>
+    <div class="mt-6 pt-5 border-t border-[var(--md-sys-color-border-subtle)]">
+      <div class="flex items-baseline gap-2 mb-3.5">
+        <h3 class="md-section-title">{{ t('player.songRankingRecords') }}</h3>
+        <span v-if="songRecords.length > 0" class="text-xs font-normal text-md-on-surface-variant tabular-nums">
+          {{ songRecords.length }}
+        </span>
+      </div>
 
       <div v-if="songRecords.length > 0" :class="gridClass">
-        <div
+        <router-link
           v-for="rec in songRecords"
           :key="`${rec.event_id}-${rec.music_id}`"
-          class="p-2 bg-md-surface-high hover:bg-md-surface-highest rounded-xl transition-all duration-200 flex flex-col items-center border border-transparent hover:border-md-primary min-w-0"
+          :to="'/' + rec.event_id"
+          class="group py-2 px-1.5 rounded-control hover:bg-md-surface-high transition-colors flex flex-col items-center gap-1 min-w-0"
         >
-          <router-link :to="'/' + rec.event_id" class="text-center mb-1 w-full min-w-0">
-            <p class="font-bold text-md-primary text-[10px]">
+          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[11px] tabular-nums leading-none">
+            <span class="font-medium text-md-on-surface-variant group-hover:text-md-primary truncate transition-colors">
               {{ t('player.eventNum', { id: rec.event_id }) }}
-            </p>
-            <p
-              class="text-[10px] text-md-on-surface-variant truncate px-0.5"
-              :title="songTitle(rec)"
-            >
-              {{ songTitle(rec) }}
-            </p>
-            <p class="text-[11px] text-md-on-surface-variant font-medium">
-              {{ t('player.rankPlace', { rank: rec.rank }) }}
-              <span v-if="typeof rec.score === 'number'" class="text-md-pt font-semibold tabular-nums ml-1">
-                {{ rec.score.toLocaleString() }}
-              </span>
-            </p>
-          </router-link>
+            </span>
+            <span class="font-semibold text-md-on-surface shrink-0">
+              #{{ rec.rank }}
+            </span>
+          </div>
+
+          <p
+            class="w-full text-[11px] font-medium text-md-on-surface truncate px-0.5 text-center leading-tight"
+            :title="songTitle(rec)"
+          >
+            {{ songTitle(rec) }}
+          </p>
+
+          <p v-if="typeof rec.score === 'number'" class="text-[11px] text-md-pt font-semibold tabular-nums leading-none">
+            {{ rec.score.toLocaleString() }}
+          </p>
 
           <div
             v-if="rec.degree_id && allDegreesData"
-            class="w-full min-h-6 flex justify-center items-center overflow-visible"
+            class="w-full min-h-6 flex justify-center items-center overflow-visible mt-0.5"
           >
             <DegreeDisplay
               :degree-id="Number(rec.degree_id)"
@@ -72,11 +86,11 @@
               :displayWidth="104"
             />
           </div>
-        </div>
+        </router-link>
       </div>
 
-      <div v-else class="text-center py-6">
-        <p class="text-md-on-surface-variant text-sm">{{ t('player.noSongT10Records') }}</p>
+      <div v-else class="py-3">
+        <p class="text-md-on-surface-variant text-xs">{{ t('player.noSongT10Records') }}</p>
       </div>
     </div>
   </div>

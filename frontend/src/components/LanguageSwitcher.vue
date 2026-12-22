@@ -7,9 +7,9 @@
       :aria-label="t('lang.switchLabel')"
       aria-haspopup="listbox"
       :aria-expanded="open"
-      class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full text-xs font-medium text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-md-primary"
+      class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-medium text-md-on-surface-variant hover:bg-md-surface-high hover:text-md-on-surface transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-md-primary"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z" />
         <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 010 18M12 3a14.5 14.5 0 000 18" />
       </svg>
@@ -33,7 +33,7 @@
       <div
         v-if="open"
         role="listbox"
-        class="lang-menu absolute right-0 mt-1.5 w-36 rounded-xl border border-md-outline-variant p-1.5 z-50"
+        class="lang-menu absolute right-0 mt-1.5 w-36 rounded-lg border border-md-outline-variant p-1 z-50"
       >
         <button
           v-for="opt in LOCALE_OPTIONS"
@@ -42,8 +42,8 @@
           role="option"
           :aria-selected="locale === opt.value"
           @click="selectLocale(opt.value)"
-          class="w-full px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors text-left hover:bg-md-surface-high focus:outline-none"
-          :class="locale === opt.value ? 'text-md-primary font-semibold' : 'text-md-on-surface'"
+          class="w-full px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors text-left hover:bg-md-surface-high focus:outline-none"
+          :class="locale === opt.value ? 'text-md-primary font-semibold bg-md-primary-container' : 'text-md-on-surface'"
         >
           <span>{{ opt.label }}</span>
           <svg

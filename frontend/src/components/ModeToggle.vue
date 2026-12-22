@@ -1,5 +1,5 @@
 <template>
-  <!-- 活动榜 / 月榜 切换（MD3 分段按钮） -->
+  <!-- 活动榜 / 月榜 切换（复用全局 .md-segmented 样式） -->
   <div class="md-segmented" role="tablist">
     <button
       v-for="opt in options"
@@ -39,34 +39,3 @@ function select(value) {
   }
 }
 </script>
-
-<style scoped>
-.md-segmented {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 9999px;
-  background-color: var(--md-sys-color-surface-container-high);
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.md-segmented-btn {
-  padding: 0.375rem 0.9rem;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--md-sys-color-on-surface-variant);
-  transition: background-color 0.15s ease, color 0.15s ease;
-  white-space: nowrap;
-}
-
-.md-segmented-btn:hover {
-  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
-
-.md-segmented-btn.is-active {
-  background-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  box-shadow: var(--md-elevation-1);
-}
-</style>

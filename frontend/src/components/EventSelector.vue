@@ -3,7 +3,7 @@
     <MdSelect
       :options="selectOptions"
       v-model="value"
-      class="w-full max-w-[300px] sm:max-w-sm"
+      class="w-full md:max-w-md"
       :placeholder="t('event.selectPlaceholder')"
     />
   </div>

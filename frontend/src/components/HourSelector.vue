@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center gap-2">
-    <select v-model="value" class="px-3 py-1 border rounded">
+    <select v-model="value" class="md-input cursor-pointer tabular-nums pr-7">
       <option v-for="h in hours" :key="h.value" :value="h.value">
         {{ h.label }}
       </option>
