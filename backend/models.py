@@ -1,19 +1,17 @@
-# backend/models.py
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 
-# 统一的时间基准（全项目唯一实现，见 services/timeutil.py）
 from services.timeutil import now_ms
 
 class Event(db.Model):
     __tablename__ = 'events'
     id = db.Column(db.Integer, primary_key=True)
-    event_id = db.Column(db.String, unique=True, nullable=False)  # external id (e.g., Bestdori)
+    event_id = db.Column(db.String, unique=True, nullable=False)  # external id
     name = db.Column(db.String)
     event_type = db.Column(db.String)
-    start_at = db.Column(db.Integer)  # ms since epoch
-    end_at = db.Column(db.Integer)    # ms since epoch
+    start_at = db.Column(db.Integer)  # ms
+    end_at = db.Column(db.Integer)    # ms
     banner_url = db.Column(db.String, nullable=True)
     description = db.Column(db.String, nullable=True)
     updated_at = db.Column(db.Integer, default=now_ms)
@@ -61,7 +59,7 @@ class PlayerDegree(db.Model):
 
 
 class PlayerSongDegree(db.Model):
-    """Song Ranking (歌榜) T10 degree/record per player in degrees.db."""
+    """Song ranking T10 degree per player (degrees.db)."""
     __tablename__ = 'player_song_degrees'
     __bind_key__ = 'degrees'
     event_id = db.Column(db.Integer, primary_key=True)
@@ -85,13 +83,7 @@ class ChartDataCache(db.Model):
 
 
 class EventHeatmapCache(db.Model):
-    """Pre-computed 48h active-heatmap counts for an event's top-10 players.
-
-    由调度器每小时从 Bestdori 拉一次逐分钟榜单、按东京墙钟小时统计「PT 创新高」
-    次数后落库；页面读此表即可，不再每次实时请求 Bestdori。counts 为 JSON 数组，
-    index 0 最旧、末尾最新（长度 = HEATMAP_MAX_HOURS），ref_ts 为最新格子的
-    起始 UTC 毫秒。
-    """
+    """48h heatmap cache per event; counts JSON array, index 0 oldest."""
     __tablename__ = 'event_heatmap_cache'
     event_id = db.Column(db.String, primary_key=True)
     uid = db.Column(db.String, primary_key=True)
@@ -105,7 +97,7 @@ class PlayerScoreHistory(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(db.String, db.ForeignKey('events.event_id'), index=True)
     uid = db.Column(db.String, index=True)
-    name = db.Column(db.String, nullable=True) # New column for player name
+    name = db.Column(db.String, nullable=True)
     pt = db.Column(db.Integer)
     timestamp = db.Column(db.Integer, index=True) # ms
 
@@ -115,15 +107,11 @@ class PlayerScoreHistory(db.Model):
     )
 
 
-# ---------------------------------------------------------------------------
-# 月榜（月間ランキング）数据
-# 数据源为 GarupaSpeedTracker 后端（见 services/tracker_client.py），其内部
-# 使用官方 garupa API（备用直连客户端见 services/garupa_client.py）。
-# ---------------------------------------------------------------------------
+# Monthly rankings
 
 
 class MonthlyRanking(db.Model):
-    """一期月榜（自然月）的元信息。monthly_id 即官方接口的 monthlyRankingId。"""
+    """Monthly ranking period metadata."""
     __tablename__ = 'monthly_rankings'
     id = db.Column(db.Integer, primary_key=True)
     monthly_id = db.Column(db.Integer, unique=True, nullable=False)
@@ -136,7 +124,7 @@ class MonthlyRanking(db.Model):
 
 
 class MonthlyScore(db.Model):
-    """月榜 top N 玩家最新快照（每次刷新全量替换）。"""
+    """Latest monthly top-N snapshot."""
     __tablename__ = 'monthly_scores'
     id = db.Column(db.Integer, primary_key=True)
     monthly_id = db.Column(db.Integer, index=True)
@@ -152,7 +140,7 @@ class MonthlyScore(db.Model):
 
 
 class MonthlyChartPoint(db.Model):
-    """月榜 top 玩家逐次快照（供曲线与热力图使用），按 (monthly_id, uid, timestamp) 去重。"""
+    """Monthly score history; unique on (monthly_id, uid, timestamp)."""
     __tablename__ = 'monthly_chart_points'
     id = db.Column(db.Integer, primary_key=True)
     monthly_id = db.Column(db.Integer, index=True)
@@ -168,7 +156,7 @@ class MonthlyChartPoint(db.Model):
 
 
 class MonthlyHeatmapCache(db.Model):
-    """月榜 top N 玩家 48h 活跃热力图缓存（每小时由调度器预计算落库）。"""
+    """48h monthly heatmap cache."""
     __tablename__ = 'monthly_heatmap_cache'
     monthly_id = db.Column(db.Integer, primary_key=True)
     uid = db.Column(db.String, primary_key=True)
@@ -182,13 +170,13 @@ class PlayerNameHistory(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     uid = db.Column(db.String, nullable=False)
     name = db.Column(db.String, nullable=False)
-    first_seen = db.Column(db.BigInteger, nullable=True)  # milliseconds; legacy NULLs filled at startup
-    last_observed = db.Column(db.BigInteger, nullable=False)  # internal ordering watermark
+    first_seen = db.Column(db.BigInteger, nullable=True)  # ms
+    last_observed = db.Column(db.BigInteger, nullable=False)  # ordering watermark
     __table_args__ = (db.Index('ix_player_name_history_uid_id', 'uid', 'id'),)
 
 
 class PlayerNameObservation(db.Model):
-    """Last name seen per upstream feed; survives scheduler/web restarts."""
+    """Last observed name per (uid, source)."""
     __tablename__ = 'player_name_observation'
     uid = db.Column(db.String, primary_key=True)
     source = db.Column(db.String, primary_key=True)
@@ -197,12 +185,7 @@ class PlayerNameObservation(db.Model):
 
 
 class EventSongRanking(db.Model):
-    """Final Song Ranking (歌榜) T10 snapshot per (event_id, music_id).
-
-    Only persisted for ended events; active events are proxied with a short
-    in-memory TTLCache to keep SQLite writes and disk usage minimal.
-    music_id == -1 represents Medley Live aggregate song ranking.
-    """
+    """Ended-event song ranking T10 snapshot; music_id == -1 for medley."""
     __tablename__ = 'event_song_rankings'
     event_id = db.Column(db.Integer, primary_key=True)
     music_id = db.Column(db.Integer, primary_key=True)

@@ -5,10 +5,9 @@ from models import db
 
 print("--- Starting Scheduler Process ---")
 with app.app_context():
-    db.create_all() # Ensure tables are created if they don't exist
+    db.create_all()
     init_scheduler(app)
 
-# Keep the main thread alive so the background scheduler can run
 print("Scheduler started. Process will keep running.")
 try:
     while True:

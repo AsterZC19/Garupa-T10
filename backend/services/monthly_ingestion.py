@@ -1,12 +1,4 @@
-# backend/services/monthly_ingestion.py
-"""月榜数据摄取：从 GarupaSpeedTracker 后端拉取月榜期与 top 榜单，落库。
-
-- master list（tracker info.json）→ MonthlyRanking（每期元信息，含 Bestdori 头图）
-- top 快照（tracker top.json）→ 全量替换 MonthlyScore + 增量追加 MonthlyChartPoint
-  （曲线与热力图数据源）
-
-tracker 后端已持有官方 API 的设备签名，我们这边无需再连官方接口。
-"""
+"""Monthly ranking ingestion from GarupaSpeedTracker API."""
 from services import tracker_client, monthly_repository as repo
 from services.timeutil import now_ms
 from services.player_name_history import record_names
@@ -14,8 +6,7 @@ from services.ranking_snapshot import latest_snapshot_by_uid
 from services.tracker_client import TrackerError
 
 BESTDORI = "https://bestdori.com"
-# 月榜头图：Bestdori 资源探索器路径 jp/event/{asset}/images 下的 logo.png
-# （banner.png 在所有月份都是同一张占位图，logo.png 才是各月专属月榜图）
+# Use logo.png (banner.png is a shared placeholder)
 MONTHLY_BANNER_PATH = "/assets/jp/event/{asset}/images_rip/logo.png"
 
 
@@ -26,7 +17,7 @@ def resolve_banner_url(asset_bundle_name):
 
 
 def _server_value(arr, index=0):
-    """tracker info 的字段多为 5 元素服务器数组，取第 index 个（默认 0=日服）。"""
+    """Return server entry from 5-element array (default 0=jp)."""
     if not arr:
         return None
     if isinstance(arr, list):
@@ -36,7 +27,7 @@ def _server_value(arr, index=0):
 
 
 def ingest_monthly_master_list():
-    """从 tracker info.json 拉取全部月榜期并 upsert。返回期数。"""
+    """Fetch and upsert monthly periods from tracker info.json."""
     data = tracker_client.get_monthly_info()
     count = 0
     for mid_str, meta in (data or {}).items():
@@ -63,11 +54,7 @@ def _user_name_map(users):
 
 
 def _latest_scores_from_snapshot(monthly_id, points, users):
-    """从 top 快照推导当前 top 分数。
-
-    points: [{time, uid, value}]；users: [{uid, name, introduction, rank, ...}]
-    只取全局最新快照中的玩家及 PT；users 和旧 points 含历史参榜玩家。
-    """
+    """Build current top score rows from the latest snapshot timestamp."""
     user_map = {}
     for u in users:
         uid = str(u.get('uid'))
@@ -86,12 +73,11 @@ def _latest_scores_from_snapshot(monthly_id, points, users):
             'uid': uid,
             'name': u.get('name') or '',
             'pt': pt,
-            'rank': 0,   # 位次由 PT 排序决定（tracker users 的 rank 字段不可靠）
+            'rank': 0,  # assigned by PT sort below
             'signature': u.get('introduction') or '',
             'degree_id': None,
             'updated_at': ts or now_ts,
         })
-    # 按 PT 倒序定 T10 位次
     rows.sort(key=lambda r: r['pt'], reverse=True)
     for i, r in enumerate(rows, start=1):
         r['rank'] = i
@@ -99,12 +85,7 @@ def _latest_scores_from_snapshot(monthly_id, points, users):
 
 
 def refresh_monthly_top(monthly_id):
-    """拉取某期月榜的 top 快照并落库。
-
-    - 全量替换 MonthlyScore（当前 top 快照）
-    - 增量追加 MonthlyChartPoint（仅新时间戳，去重）
-    返回写入的新快照点数；失败返回 0。
-    """
+    """Replace MonthlyScore and append new MonthlyChartPoint rows."""
     monthly_id = int(monthly_id)
     try:
         snapshot = tracker_client.get_monthly_top(monthly_id)
@@ -118,14 +99,11 @@ def refresh_monthly_top(monthly_id):
     if not points:
         return 0
 
-    # --- 最新 top 快照 ---
     score_rows = _latest_scores_from_snapshot(monthly_id, points, users)
     if score_rows:
         repo.replace_monthly_scores(monthly_id, score_rows)
 
-    # --- 增量追加曲线点（按玩家各自已有时间戳过滤，去重） ---
-    # 用 per-uid 的 max ts 而不是全局 max：否则月中才进 top 的新玩家，
-    # 其进榜前的历史点（ts <= 全局 last_ts）会被一并丢弃。
+    # Filter per-uid max ts so mid-month entrants keep earlier points
     last_ts_by_uid = repo.get_monthly_last_stored_ts_by_uid(monthly_id)
     name_map = _user_name_map(users)
     new_points = []
@@ -146,7 +124,7 @@ def refresh_monthly_top(monthly_id):
 
 
 def backfill_monthly_history(monthly_id):
-    """回填某期月榜的全部历史点（含最新快照）。返回新增点数。"""
+    """Backfill all history points for monthly_id."""
     monthly_id = int(monthly_id)
     try:
         snapshot = tracker_client.get_monthly_top(monthly_id, force=True)
@@ -175,16 +153,10 @@ def backfill_monthly_history(monthly_id):
 
 
 def record_active_monthly_top():
-    """刷新当前进行中的月榜。返回写入点数（无进行中月榜返回 0）。
-
-    只在「已开始且未结束」时刷新：
-    - end_at > 0 且已过 → 本期已结束，榜单已冻结，不再轮询（避免每 1 分钟
-      对已结束月榜空转拉取 + 全量重写）。
-    - end_at == 0 → 后端未提供结束时间，视为进行中，照常刷新。
-    """
+    """Refresh the active monthly period; returns 0 if none active."""
     current = repo.get_current_or_latest_monthly()
     if not current:
         return 0
     if not repo.is_monthly_period_active(current):
-        return 0  # 未开始或已结束
+        return 0
     return refresh_monthly_top(current.monthly_id)

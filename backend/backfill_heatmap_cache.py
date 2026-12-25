@@ -1,13 +1,6 @@
-"""One-shot script to precompute & store heatmap caches (top-10, 48h) for events.
+"""Precompute event_heatmap_cache (top-10, 48h).
 
-Mirrors backfill_chart_cache.py. The scheduler also does this hourly in the
-background (services.heatmap), but running this script pre-seeds everything at
-deploy time instead of waiting.
-
-Usage:
-  python backfill_heatmap_cache.py                  # all events
-  python backfill_heatmap_cache.py 338              # single event
-  python backfill_heatmap_cache.py 337,338,339      # several events
+Usage: python backfill_heatmap_cache.py [id|id1,id2,...]
 """
 import sys
 import time
@@ -20,7 +13,7 @@ from services.heatmap import compute_heatmap_cache
 def main():
     args = sys.argv[1:]
     with app.app_context():
-        db.create_all()  # ensure event_heatmap_cache table exists
+        db.create_all()
 
         if args:
             targets = []

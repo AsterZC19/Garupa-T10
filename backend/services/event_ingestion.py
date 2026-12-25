@@ -57,8 +57,7 @@ def keep_latest_point_per_minute(points):
 
 
 def build_score_rows(event_id, points, users):
-    # users contains historical participants too; membership comes from the
-    # newest raw snapshot, never from each player's last known score.
+    # Membership comes from the newest snapshot only; users includes historical entries.
     current = latest_snapshot_by_uid(points)
     user_map = {str(user.get('uid')): user for user in users}
     rows = []
@@ -84,7 +83,7 @@ def compute_speeds_and_store(event_id, top_json, server='jp'):
     users = top_json.get('users', [])
     record_names(users, source=f'event:{server}:{event_id}')
     if not points:
-        return  # Empty/failed upstream responses must not erase stored scores.
+        return  # preserve stored scores on empty response
 
     if not repo.get_event(event_id):
         print(f"[Error] compute_speeds_and_store: Event {event_id} not found in DB.")
@@ -95,7 +94,7 @@ def compute_speeds_and_store(event_id, top_json, server='jp'):
 
 TOP_PLAYERS_INTERVAL_MS = 60000
 
-# Track last stored timestamp per event so the 1-min refresh only processes new data
+# event_id -> last stored timestamp (ms)
 _last_stored_ts = {}
 
 
@@ -152,14 +151,12 @@ def refresh_event_top_data(event_id, server='jp', interval=TOP_PLAYERS_INTERVAL_
     if not points:
         return 0
 
-    # Keep historical points separately from current ranking membership.
     bucketed_points = keep_latest_point_per_minute(points)
 
     min_ts = _last_stored_ts.get(str(event_id), 0)
 
     repo.replace_scores(event_id, build_score_rows(event_id, points, users))
 
-    # --- History rows (from bucketed points + name map) ---
     name_map = build_name_map(users)
     history_rows = []
     for p in bucketed_points:
@@ -174,7 +171,6 @@ def refresh_event_top_data(event_id, server='jp', interval=TOP_PLAYERS_INTERVAL_
 
     result = repo.append_player_score_history_if_missing(event_id, history_rows, min_timestamp=min_ts)
 
-    # Update last-stored timestamp cache so next run skips already-processed data
     if bucketed_points:
         max_ts = max(p['time'] for p in bucketed_points)
         _last_stored_ts[str(event_id)] = max(_last_stored_ts.get(str(event_id), 0), max_ts)

@@ -1,5 +1,4 @@
-# backend/services/monthly_repository.py
-"""月榜数据仓库层：SQLite 读写（对应 event_repository.py 的月榜版本）。"""
+"""SQLite repository for monthly rankings."""
 import json
 
 from sqlalchemy import func
@@ -30,7 +29,7 @@ def get_monthly(monthly_id):
 
 def get_current_or_latest_monthly():
     now = now_ms()
-    # end_at == 0 视为后端未提供结束时间（按进行中处理）
+    # end_at == 0 means open-ended
     current = MonthlyRanking.query.filter(
         MonthlyRanking.start_at <= now,
         (MonthlyRanking.end_at == 0) | (MonthlyRanking.end_at >= now),
@@ -41,7 +40,7 @@ def get_current_or_latest_monthly():
 
 
 def is_monthly_period_active(period, now_ts=None):
-    """月榜是否进行中。end_at == 0 视为后端未提供结束时间，按进行中处理。"""
+    """Return True if period is active (end_at == 0 treated as open-ended)."""
     if period is None:
         return False
     now = now_ts if now_ts is not None else now_ms()
@@ -80,7 +79,7 @@ def upsert_monthly(monthly_id, name, start_at, end_at, banner_url=None, descript
 
 
 def replace_monthly_scores(monthly_id, rows):
-    """全量替换某期月榜的 top 快照。rows: [dict(uid, name, pt, rank, signature, degree_id, updated_at)]"""
+    """Replace monthly top snapshot. rows: [dict(uid, name, pt, rank, signature, degree_id, updated_at)]."""
     monthly_id = int(monthly_id)
     MonthlyScore.query.filter_by(monthly_id=monthly_id).delete()
     if rows:
@@ -106,7 +105,7 @@ def chunked(items, size):
 
 
 def append_monthly_chart_points_if_missing(monthly_id, points, chunk_size=400):
-    """追加月榜逐次快照，按 (monthly_id, uid, timestamp) 去重；已存在的更新 pt/name。"""
+    """Upsert monthly chart points on (monthly_id, uid, timestamp)."""
     monthly_id = int(monthly_id)
     if not points:
         return 0
@@ -191,7 +190,7 @@ def get_monthly_history_for_uids(monthly_id, uids, start_ts=None, end_ts=None):
 
 
 def get_monthly_last_stored_ts(monthly_id):
-    """该期月榜已存储的最大快照时间戳；无数据返回 0。"""
+    """Return max stored MonthlyChartPoint timestamp (ms), or 0."""
     row = db.session.query(func.max(MonthlyChartPoint.timestamp)).filter_by(
         monthly_id=int(monthly_id)
     ).first()
@@ -199,11 +198,7 @@ def get_monthly_last_stored_ts(monthly_id):
 
 
 def get_monthly_last_stored_ts_by_uid(monthly_id):
-    """各 uid 已存储的最大快照时间戳，返回 {uid: max_ts}。
-
-    用于增量刷新时按玩家各自的时间戳过滤，避免用全局 max 把新进榜玩家
-    进榜前的历史点一并丢弃。
-    """
+    """Return {uid: max_timestamp_ms} for monthly_id."""
     rows = db.session.query(
         MonthlyChartPoint.uid,
         func.max(MonthlyChartPoint.timestamp),
@@ -242,7 +237,7 @@ def get_monthly_heatmap_latest_ref_ts(monthly_id):
 
 
 def get_monthly_heatmap_latest_updated_at(monthly_id):
-    """缓存最近一次写入时间（ms）。无缓存返回 None。用于按需重算判断。"""
+    """Return max MonthlyHeatmapCache.updated_at (ms), or None."""
     try:
         row = MonthlyHeatmapCache.query.filter_by(monthly_id=int(monthly_id)).order_by(
             MonthlyHeatmapCache.updated_at.desc()
@@ -253,7 +248,7 @@ def get_monthly_heatmap_latest_updated_at(monthly_id):
 
 
 def delete_monthly_data(monthly_id):
-    """清理某期月榜的全部本地数据（调试用）。"""
+    """Delete all local rows for monthly_id."""
     monthly_id = int(monthly_id)
     MonthlyScore.query.filter_by(monthly_id=monthly_id).delete()
     MonthlyChartPoint.query.filter_by(monthly_id=monthly_id).delete()

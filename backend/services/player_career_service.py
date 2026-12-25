@@ -111,8 +111,7 @@ def _build_event_records(uid):
             .distinct().all()
         )
         current_time_ms = now_ms()
-        # Match event_query_service.get_chart_series: old pruned events (>24h after end)
-        # return {} when 15m ChartDataCache is absent instead of falling back to raw history.
+        # Skip raw-history fallback for pruned events (>24h post-end) without 15m cache
         live_fallback_ids = [
             eid for eid in local_event_ids
             if eid not in chart_event_ids

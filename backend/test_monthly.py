@@ -1,12 +1,6 @@
-"""月榜诊断脚本：验证 GarupaSpeedTracker 后端（GARUPA_TRACKER_BASE）可拉取月榜数据。
+"""Monthly ranking connectivity check.
 
-用法：
-    conda activate App
-    python test_monthly.py                # 打印全部月榜期 + 当前期 top 榜单
-    python test_monthly.py <monthly_id>   # 指定月榜期
-
-若报 TrackerError，请先在 backend/.env 配置 GARUPA_TRACKER_BASE 指向已部署的
-GarupaSpeedTracker 后端。
+Usage: python test_monthly.py [monthly_id]
 """
 import sys
 

@@ -14,7 +14,7 @@ from services.ttl_cache import TTLCache
 
 
 chart_cache = TTLCache(120)
-chart_cache_ended = TTLCache(3600)  # 1 hour for long-ended events
+chart_cache_ended = TTLCache(3600)  # 1h TTL
 top_players_cache = TTLCache(60)
 heatmap_cache = TTLCache(60)
 MAX_CHART_POINTS_PER_SERIES = 300
@@ -28,7 +28,7 @@ def clear_event_query_cache():
 
 
 def clear_event_heatmap_cache():
-    """只清热力图内存缓存：热力图按需重算后，让下一次读取拿到新缓存。"""
+    """Clear in-memory heatmap cache only."""
     heatmap_cache.clear()
 
 
@@ -48,25 +48,20 @@ def get_chart_series(event_id, interval='15m'):
         and current_time_ms > event.end_at + 24 * 3600 * 1000
     )
 
-    # Try pre-computed cache first — simple SELECT, no GROUP BY
     rows = repo.get_chart_data_cache(event_id, interval)
 
     if not rows:
         if is_old_event:
-            # Cache wasn't built for this pruned event — return empty rather than
-            # falling back to incomplete player_score_history data
             return {}
 
-        # Fallback to live GROUP BY if cache is empty (not yet backfilled)
         bucket_ms = 3600000 if interval == '1h' else 900000
         rows = repo.get_chart_history_aggregated(event_id, bucket_ms)
         if not rows:
-            # Final fallback to chart_points table
             rows = repo.get_chart_history_aggregated_fallback(event_id, bucket_ms)
         if not rows:
             return {}
 
-    # SQL already aggregated: (uid, name, bucket_ts, pt), one row per uid per bucket
+    # rows: (uid, name, bucket_ts, pt)
     user_points = defaultdict(list)
     name_map = {}
     for uid, name, bucket_ts, pt in rows:
@@ -79,7 +74,6 @@ def get_chart_series(event_id, interval='15m'):
         sampled = _downsample_points(points_list, MAX_CHART_POINTS_PER_SERIES)
         series[uid] = {'name': name_map.get(uid, uid), 'points': sampled}
 
-    # Use longer TTL cache for ended events
     if is_old_event:
         return chart_cache_ended.set(cache_key, series)
     return chart_cache.set(cache_key, series)
@@ -140,23 +134,11 @@ def get_top_players(event_id, limit=10):
     return top_players_cache.set(cache_key, player_data)
 
 
-# ---------------------------------------------------------------------------
-# 48h 热力图
-# 时间换算（东京墙钟小时对齐）与响应组装统一在 services/heatmap_time.py，
-# 事件榜与月榜共用同一套；这里只负责读缓存并调用 build_heatmap_response。
-# ---------------------------------------------------------------------------
+# 48h heatmap
 
 
 def get_heatmap(event_id, limit=10, hours=HEATMAP_DEFAULT_HOURS, uids=None):
-    """返回 top N 玩家的 48h 活跃热力图数据（读 event_heatmap_cache 缓存，不请求 Bestdori）。
-
-    缓存由调度器每小时预计算落库（services.heatmap.compute_heatmap_cache）。返回结构
-    与旧的实时接口一致：players[uid].counts 数组 index 0 最旧，ref_ts 为最新格子的
-    起始 UTC 毫秒。
-
-    uids: 可选。前端把「表格正在展示」的玩家 uid 列表传进来时，只返回这些玩家的
-    热力图并据此归一化颜色；未传则退回按当前 PT 取前 limit 名。
-    """
+    """Return cached 48h heatmap counts for target UIDs (or top limit by PT)."""
     hours = min(max(1, hours), HEATMAP_MAX_HOURS)
     uid_key = tuple(sorted(str(u) for u in uids)) if uids else None
     cache_key = ('cached', str(event_id), limit, hours, uid_key)

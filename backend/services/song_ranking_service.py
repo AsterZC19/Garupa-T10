@@ -1,10 +1,7 @@
-"""Song Ranking (歌榜) T10 service.
+"""Song ranking T10 service.
 
-Minimal-storage design:
-- Active events: proxy upstream (EVENT_TOP_API_URL with allow_redirects=False,
-  falling back to Bestdori) through a 5-minute in-memory TTLCache. Zero DB writes.
-- Ended events: read single final snapshot per (event_id, music_id) from SQLite
-  (`event_song_rankings`). If missing, lazy-backfill from Bestdori once and persist.
+Active events: 5m in-memory TTLCache (no DB writes).
+Ended events: single snapshot per (event_id, music_id) in event_song_rankings.
 """
 import json
 import logging
@@ -26,7 +23,7 @@ SONG_RANKING_EVENT_TYPES = frozenset({'challenge', 'versus', 'medley'})
 BESTDORI_EVENT_TOP_URL = 'https://bestdori.com/api/eventtop/data'
 BESTDORI_SONGS_URL = 'https://bestdori.com/api/songs/all.5.json'
 SONG_RANKING_INTERVAL_MS = 3600000
-ENDED_GRACE_PERIOD_MS = 30 * 60 * 1000  # Wait 30 min after end_at before permanently archiving
+ENDED_GRACE_PERIOD_MS = 30 * 60 * 1000  # ms post-end before archiving
 ACTIVE_CACHE_MAXSIZE = 64
 
 _active_cache = TTLCache(300, maxsize=ACTIVE_CACHE_MAXSIZE)
@@ -149,11 +146,7 @@ def resolve_song_degree_id(event_id, music_id, rank):
 
 
 def _fetch_eventtop_song(event_id, music_id, is_active, interval=SONG_RANKING_INTERVAL_MS):
-    """Fetch raw eventtop payload for a song ranking.
-
-    For active events, tries EVENT_TOP_API_URL with allow_redirects=False first
-    (avoiding 302 HTML redirects on untracked events) and falls back to Bestdori.
-    """
+    """Fetch raw eventtop payload (primary URL with allow_redirects=False, else Bestdori)."""
     params = {
         'server': 'jp',
         'event': int(event_id),
@@ -248,7 +241,7 @@ def _fetch_songs_for_event(event_id, event_type, is_active):
     for mid in music_ids:
         payload = _fetch_eventtop_song(event_id, mid, is_active=is_active)
         if is_active and (payload is None or not (payload.get('points') or [])):
-            # If larger interval returned None or no points yet, try 1-min interval once
+            # Fallback to 1m interval
             fallback = _fetch_eventtop_song(event_id, mid, is_active=is_active, interval=60000)
             if fallback is not None:
                 payload = fallback
@@ -275,11 +268,7 @@ def _read_db_songs(event_id):
 
 
 def persist_ended_event_song_ranking(event):
-    """Fetch final song ranking from Bestdori and persist 1 row per (event_id, music_id).
-
-    Only persists songs with non-empty entries so transient upstream failures
-    never poison SQLite or wipe existing archived snapshots.
-    """
+    """Fetch final song ranking from Bestdori and persist non-empty songs."""
     eid = int(event.event_id)
     songs = _fetch_songs_for_event(eid, event.event_type, is_active=False)
     valid_songs = [song for song in songs if song.get('entries')]
@@ -444,7 +433,6 @@ def get_event_song_ranking(event, force_refresh=False):
         }
         return _active_cache.set(cache_key, result)
 
-    # Ended event (past grace period): read from SQLite first
     db_songs = _read_db_songs(eid)
     if db_songs and not force_refresh:
         return {
@@ -456,10 +444,9 @@ def get_event_song_ranking(event, force_refresh=False):
             'songs': db_songs,
         }
 
-    # Missing in DB (or forced refresh): lazy-backfill from Bestdori and persist
     songs = persist_ended_event_song_ranking(event)
     if not songs and db_songs:
-        # Upstream failed during forced refresh — keep serving archived DB snapshot
+        # Keep archived DB snapshot if upstream refresh fails
         return {
             'event_id': eid,
             'event_type': etype,

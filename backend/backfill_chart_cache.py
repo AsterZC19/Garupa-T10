@@ -1,4 +1,4 @@
-"""One-shot script to backfill chart_data_cache from existing player_score_history."""
+"""Backfill chart_data_cache from player_score_history."""
 import sys
 from app import app
 from models import db

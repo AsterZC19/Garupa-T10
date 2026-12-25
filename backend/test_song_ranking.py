@@ -1,4 +1,4 @@
-"""Offline unit tests for Song Ranking (歌榜) T10: python -m unittest test_song_ranking.py."""
+"""Offline tests for Song Ranking T10: python -m unittest test_song_ranking.py."""
 import json
 import unittest
 from unittest.mock import MagicMock, patch

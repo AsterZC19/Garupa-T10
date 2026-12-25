@@ -1,4 +1,4 @@
-"""独立榜单接口配置；进程环境变量优先于 backend/.env。"""
+"""Data source URL config; process env overrides backend/.env."""
 import os
 from pathlib import Path
 

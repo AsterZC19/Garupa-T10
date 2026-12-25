@@ -1,25 +1,6 @@
-"""One-shot script to audit, re-sync, and rebuild T10 scores & player_degrees.
+"""Audit and rebuild scores, player_degrees, and monthly_scores.
 
-Why this exists:
-  Older versions of event_ingestion stored every historical participant returned
-  in Bestdori's `users` array into `scores` with `rank = 0`, and older
-  `update_t10_achievements` copied those `rank = 0` rows into `degrees.db`
-  (`player_degrees`) with `degree_id = 50` (T10).
-
-Operations:
-  1. Audit `scores` for ended events in data.db; re-fetch final snapshots via
-     `parse_and_store_event_data` (latest-snapshot-only) for polluted events
-     (or all ended events with `--reingest-all`).
-  2. Delete invalid `player_degrees` rows (rank <= 0, rank > 10, event 5001) and
-     rebuild `player_degrees` from verified `scores` for all ended events.
-  3. Delete any invalid `monthly_scores` rows (rank <= 0 or rank > 10).
-
-Usage:
-  python rebuild_t10_data.py --dry-run                # preview only, no writes
-  python rebuild_t10_data.py                          # fix polluted events + rebuild degrees
-  python rebuild_t10_data.py --reingest-all           # re-fetch ALL ended events from upstream
-  python rebuild_t10_data.py --skip-fetch             # offline cleanup/rebuild from local DB only
-  python rebuild_t10_data.py --events 340,341         # limit to specific event IDs
+Usage: python rebuild_t10_data.py [--dry-run] [--reingest-all] [--skip-fetch] [--events ID,...]
 """
 import argparse
 import time
@@ -96,7 +77,7 @@ def audit_and_rebuild_t10(
         'invalid_monthly_scores_deleted': 0,
     }
 
-    # --- Step 1: Audit and re-sync scores for ended events ---
+    # Step 1: scores
     for event in ended_events:
         eid = str(event.event_id)
         rows = Score.query.filter_by(event_id=eid).all()
@@ -135,11 +116,10 @@ def audit_and_rebuild_t10(
                 else:
                     for s in invalid_rows:
                         db.session.delete(s)
-                    summary['reingested_events']  # keep existing keys intact
-                    # Mark for heatmap cache check below
+                    summary['reingested_events']
                     polluted = True
 
-    # Clean up any leftover invalid scores (rank <= 0 / > 10 / NULL or dummy event 5001)
+    # Remove invalid scores (rank outside 1..10, NULL, or event 5001)
     if not event_ids:
         bad_scores_q = Score.query.filter(
             or_(
@@ -161,7 +141,7 @@ def audit_and_rebuild_t10(
     if not dry_run:
         db.session.commit()
 
-    # --- Step 2: Clean & rebuild player_degrees in degrees.db ---
+    # Step 2: player_degrees
     bad_degrees_q = PlayerDegree.query.filter(
         or_(
             PlayerDegree.event_id == '5001',
@@ -228,7 +208,7 @@ def audit_and_rebuild_t10(
                 state.value = str(max(int(state.value or 0), max_processed_id))
         db.session.commit()
 
-    # --- Step 3: Clean invalid monthly_scores ---
+    # Step 3: monthly_scores
     if not event_ids:
         bad_monthly_q = MonthlyScore.query.filter(
             or_(

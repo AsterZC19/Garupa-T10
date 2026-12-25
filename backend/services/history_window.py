@@ -5,8 +5,7 @@ from models import db
 
 
 def get_history_window(model, period_column, period_id, uids, start_ts, end_ts):
-    # Keep the predecessor for run counts and both neighbours for nearest-point
-    # speed. Never limit their distance: sparse/pruned histories keep their meaning.
+    # Include predecessor for run counts and both neighbors for boundary speed.
     queries = []
     for uid in dict.fromkeys(uids):
         scope = (period_column == period_id, model.uid == uid)
@@ -23,8 +22,7 @@ def get_history_window(model, period_column, period_id, uids, start_ts, end_ts):
         ))
     if not queries:
         return []
-    # Bound SQL parameters/compound SELECT terms for callers requesting large lists.
-    # Normal top-10 reads use one query and the existing composite index.
+    # Chunk UNION ALL to bound SQL parameter count.
     rows = []
     for offset in range(0, len(queries), 50):
         rows.extend(db.session.execute(

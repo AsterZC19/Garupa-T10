@@ -1,25 +1,14 @@
-# backend/services/tracker_client.py
-"""GarupaSpeedTracker 后端客户端（月榜数据源）。
-
-复用 StarFreedomX/GarupaSpeedTracker 已部署的后端 API（该后端已持有官方 API
-的设备签名，我们这边无需再连官方接口 / 配置签名）。地址通过环境变量
-MONTHLY_INFO_BASE_URL / MONTHLY_TOP_BASE_URL 分别配置域名，未设置时使用 GARUPA_TRACKER_BASE。
-
-数据源接口：
-- GET {base}/monthlyRanking/info.json          → 全部月榜期 {id: {name, assetBundleName, startAt[], endAt[]}}
-- GET {base}/monthlyRanking/top?server=0&monthlyId=X → {points:[{time,uid,value}], users:[...]}
-"""
+"""GarupaSpeedTracker HTTP client (monthly ranking)."""
 import os
 import requests
 
 from services.ttl_cache import TTLCache
 from services.data_source_config import GARUPA_TRACKER_BASE, MONTHLY_INFO_API_URL, MONTHLY_TOP_API_URL
 
-# 服务器索引：0=jp
+# 0=jp, 1=en, 2=tw, 3=cn
 TRACKER_SERVER = int(os.environ.get('GARUPA_TRACKER_SERVER', '0'))
 TRACKER_TIMEOUT = int(os.environ.get('GARUPA_TRACKER_TIMEOUT', '30'))
 
-# 短 TTL 缓存：避免前端频繁请求时反复请求 tracker 后端
 _info_cache = TTLCache(300)
 _top_cache = TTLCache(30)
 
@@ -43,7 +32,7 @@ def _get_json(path, params=None, timeout=TRACKER_TIMEOUT, *, url=None):
 
 
 def get_monthly_info(force=False):
-    """全部月榜期信息 {id_str: {monthlyRankingName[], assetBundleName, startAt[], endAt[]}}。"""
+    """GET monthlyRanking/info.json."""
     if not force:
         cached = _info_cache.get('info')
         if cached is not None:
@@ -53,7 +42,7 @@ def get_monthly_info(force=False):
 
 
 def get_monthly_top(monthly_id, force=False):
-    """某期月榜的 top 快照 {points:[{time,uid,value}], users:[...]}。"""
+    """GET monthlyRanking/top for monthly_id."""
     cache_key = ('top', int(monthly_id))
     if not force:
         cached = _top_cache.get(cache_key)

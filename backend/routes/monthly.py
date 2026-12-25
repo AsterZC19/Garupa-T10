@@ -1,13 +1,11 @@
-# backend/routes/monthly.py
-"""月榜（月間ランキング）路由。数据来自 GarupaSpeedTracker 后端
-（services/tracker_client.py，其内部使用官方 garupa API 并持有设备签名）。
+"""Monthly ranking routes.
 
-- GET  /api/monthly/                    → 全部月榜期
-- GET  /api/monthly/current             → 当前/最近一期
-- GET  /api/monthly/<monthly_id>        → 单期信息（含头图）
-- GET  /api/monthly/<monthly_id>/top_players → 月榜 top N（后台刷新）
-- GET  /api/monthly/<monthly_id>/chart       → PT 曲线
-- GET  /api/monthly/<monthly_id>/heatmap     → 48h 活跃热力图
+GET /api/monthly/
+GET /api/monthly/current
+GET /api/monthly/<monthly_id>
+GET /api/monthly/<monthly_id>/top_players
+GET /api/monthly/<monthly_id>/chart
+GET /api/monthly/<monthly_id>/heatmap
 """
 from concurrent.futures import ThreadPoolExecutor
 import threading
@@ -42,7 +40,7 @@ _last_missing_uid_recompute = {}
 _last_backfill = {}
 _heatmap_recompute_lock = threading.Lock()
 REFRESH_COOLDOWN = 30
-MASTER_INGEST_TTL = 3600  # master list 每小时刷新一次足够
+MASTER_INGEST_TTL = 3600  # s
 
 
 def _bg_top_refresh(app, monthly_id):
@@ -57,9 +55,7 @@ def _bg_top_refresh(app, monthly_id):
 
 
 def _bg_backfill(app, monthly_id):
-    """后台回填全量历史点。与 _bg_top_refresh 共用单线程 executor，
-    串行执行，避免首次加载时与 top 刷新并发写库（IntegrityError / 锁冲突），
-    也不阻塞 HTTP 响应。"""
+    """Backfill monthly history in background on the shared single-thread executor."""
     try:
         with app.app_context():
             app.logger.info(f"Monthly background backfill for {monthly_id}...")
@@ -83,25 +79,20 @@ def _bg_heatmap_refresh(app, monthly_id):
 
 
 def _recompute_monthly_heatmap_if_stale(monthly_id):
-    """进行中的月榜热力图按需重算：有新快照且缓存未覆盖时，同步重算并清内存缓存。
-
-    快照每分钟一条落库，页面每 2 分钟自动刷新；以「最新快照时间 > 缓存写入时间」
-    判断过期，使每次刷新都能拿到最新快照驱动的热力图（不再等整点）。已结束的月榜
-    数据冻结，不在此重算（由调度器算到结束小时即可）。重算带锁串行、很快。
-    """
+    """Recompute active monthly heatmap cache if newer snapshots exist."""
     with _heatmap_recompute_lock:
         max_snapshot_ts = repo.get_monthly_last_stored_ts(monthly_id)
         if not max_snapshot_ts:
             return
         cache_updated_at = repo.get_monthly_heatmap_latest_updated_at(monthly_id)
         if cache_updated_at is not None and max_snapshot_ts <= cache_updated_at:
-            return  # 缓存已覆盖最新快照，无需重算
+            return
         if compute_monthly_heatmap_cache(monthly_id) is not None:
             clear_monthly_heatmap_cache()
 
 
 def _recompute_monthly_heatmap_for_missing_uids(monthly_id, missing_uids):
-    """月榜缓存缺少当前展示/T10 玩家时，从本地 monthly_chart_points 同步重算。"""
+    """Recompute monthly heatmap cache from local DB for missing UIDs."""
     last_by_uid = repo.get_monthly_last_stored_ts_by_uid(monthly_id)
     max_missing_ts = max((last_by_uid.get(str(u), 0) for u in missing_uids), default=0)
     if not max_missing_ts:
@@ -121,8 +112,7 @@ def _recompute_monthly_heatmap_for_missing_uids(monthly_id, missing_uids):
 
 
 def _int_arg(value, default, min_value=None, max_value=None):
-    """安全解析 query 参数为 int：非法值回退默认，并夹在 [min_value, max_value] 内，
-    避免 '?limit=abc' / '?limit=' 等触发 ValueError → 500。"""
+    """Parse int query param with fallback and optional [min_value, max_value] clamp."""
     try:
         val = int(value)
     except (TypeError, ValueError):
@@ -135,10 +125,8 @@ def _int_arg(value, default, min_value=None, max_value=None):
 
 
 def _ensure_master_ingested():
-    """master list 缺数据或过期时同步拉取一次。"""
+    """Fetch master list if DB is empty or TTL expired."""
     now = time.time()
-    # 哨兵用「是否已有任意一期」而非 get_monthly(1)：tracker 数据里不一定有
-    # monthly_id=1（如新库只从最近几期开始），否则每个请求都会重拉整个 master。
     if repo.count_monthly() > 0 and now - _last_master_ingest['ts'] < MASTER_INGEST_TTL:
         return True
     try:
@@ -171,7 +159,6 @@ def get_monthly(monthly_id):
     _ensure_master_ingested()
     period = repo.get_monthly(monthly_id)
     if not period:
-        # 尝试从 master list 补拉这一期
         try:
             ingest_monthly_master_list()
             period = repo.get_monthly(monthly_id)
@@ -198,8 +185,6 @@ def get_monthly_top_players(monthly_id):
         _last_top_refresh[monthly_id] = now
         _refresh_executor.submit(_bg_top_refresh, current_app._get_current_object(), monthly_id)
 
-    # 该期月榜还没有任何历史点 → 后台回填全量历史。回填与 top 刷新共用单线程
-    # executor 串行执行（不再在请求线程里同步回填，避免并发写库 + 阻塞响应）。
     if repo.get_monthly_last_stored_ts(monthly_id) == 0:
         if now - _last_backfill.get(monthly_id, 0) >= REFRESH_COOLDOWN:
             _last_backfill[monthly_id] = now
@@ -226,14 +211,11 @@ def get_monthly_heatmap(monthly_id):
     uids_raw = request.args.get('uids', '')
     uids = [u for u in uids_raw.split(',') if u] if uids_raw else None
 
-    # 未知 monthly_id → 404，与 top_players / chart 一致（区别于「尚无缓存数据」的空负载）
     period = repo.get_monthly(monthly_id)
     if not period:
         return jsonify({'error': 'monthly not found'}), 404
 
     current_time_ms = now_ms()
-    # 进行中的月榜：有新快照（逐分钟）就同步重算热力图缓存，页面每次自动刷新
-    # 都能看到热力图跟着最新快照更新，不再等整点预计算。
     if repo.is_monthly_period_active(period, current_time_ms):
         _recompute_monthly_heatmap_if_stale(monthly_id)
 
@@ -244,7 +226,6 @@ def get_monthly_heatmap(monthly_id):
     if missing_uids and _recompute_monthly_heatmap_for_missing_uids(monthly_id, missing_uids):
         result = get_heatmap(monthly_id, limit=limit, hours=hours, uids=uids)
 
-    # 缓存为空且月榜进行中/近期结束 → 后台预计算（带冷却，不阻塞响应）
     if result['ref_ts'] == 0:
         worthwhile = repo.is_monthly_period_active(period, current_time_ms) or (
             period.end_at > 0 and 0 < (current_time_ms - period.end_at) <= 7 * 24 * 3600 * 1000

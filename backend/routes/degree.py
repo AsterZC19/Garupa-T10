@@ -20,10 +20,7 @@ def get_all_degrees():
 
 @degree_bp.route('/player/<uid>/all_degrees')
 def get_player_all_degrees(uid):
-    """
-    Get all T10 event achievements for a given player.
-    Returns a simple list of event_id and rank.
-    """
+    """Return T10 event achievements (event_id, rank) for uid."""
     try:
         achievements = (
             PlayerDegree.query.filter(

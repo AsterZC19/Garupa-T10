@@ -1,16 +1,6 @@
-"""
-One-shot database pruning script.
+"""Backfill chart_data_cache, prune player_score_history, and drop ended chart_points.
 
-Operations (in order):
-1. Ensure chart_data_cache table exists and backfill from player_score_history
-2. Prune player_score_history — keep only last KEEP_MINUTES of per-minute data per ended event
-3. Clean up chart_points legacy data for ended events
-4. Report size before/after and recommend VACUUM
-
-Usage:
-  python prune_database.py                  # default: keep last 30 min
-  python prune_database.py --keep-minutes 60
-  python prune_database.py --dry-run        # show what would be deleted without doing it
+Usage: python prune_database.py [--keep-minutes N] [--dry-run] [--skip-backfill]
 """
 
 import argparse
@@ -36,12 +26,11 @@ def count_rows(table):
 
 
 def step_backfill_cache():
-    """Ensure chart_data_cache exists and is populated for all events with history."""
+    """Backfill chart_data_cache for events with history."""
     print("\n" + "=" * 60)
     print("STEP 1: Backfill chart_data_cache")
     print("=" * 60)
 
-    # Ensure table exists
     db.create_all()
     print("Ensured chart_data_cache table exists.")
 
@@ -54,7 +43,7 @@ def step_backfill_cache():
 
 
 def step_prune_history(keep_minutes=30, dry_run=False):
-    """Prune player_score_history: keep only last keep_minutes of per-minute data per ended event."""
+    """Keep last keep_minutes of player_score_history per ended event."""
     print("\n" + "=" * 60)
     print("STEP 2: Prune player_score_history")
     print("=" * 60)
@@ -62,10 +51,9 @@ def step_prune_history(keep_minutes=30, dry_run=False):
     now = now_ms()
     cutoff_ms = keep_minutes * 60 * 1000
 
-    # Find ended events that have history data
     ended_events = Event.query.filter(
         Event.end_at > 0,
-        Event.end_at < now - 24 * 3600 * 1000  # ended more than 24h ago
+        Event.end_at < now - 24 * 3600 * 1000  # >24h ago
     ).order_by(Event.event_id.asc()).all()
 
     if not ended_events:
@@ -100,7 +88,6 @@ def step_prune_history(keep_minutes=30, dry_run=False):
             total_deleted += to_delete
             continue
 
-        # Batch delete in chunks
         deleted = 0
         batch_size = 10000
         while True:
@@ -165,7 +152,6 @@ def step_cleanup_chart_points(dry_run=False):
               f"({len(ended_event_ids)} ended events).")
         return to_delete
 
-    # Batch delete by event
     deleted = 0
     for eid in ended_event_ids:
         result = ChartPoint.query.filter_by(event_id=eid).delete()
@@ -236,7 +222,6 @@ def main():
     print(f"Keep minutes per ended event: {args.keep_minutes}")
 
     with app.app_context():
-        # Step 1: Backfill cache — only in live mode (backfill writes data)
         cache_rows = count_rows(ChartDataCache)
         if args.dry_run:
             if cache_rows == 0:
@@ -253,13 +238,10 @@ def main():
         else:
             print(f"\nSkipping cache backfill (--skip-backfill). Cache has {cache_rows:,} rows.")
 
-        # Step 2: Prune history
         history_deleted = step_prune_history(args.keep_minutes, args.dry_run)
 
-        # Step 3: Cleanup chart_points
         cp_deleted = step_cleanup_chart_points(args.dry_run)
 
-        # Summary
         print_summary(before_size, args.keep_minutes, args.dry_run, history_deleted, cp_deleted)
 
         if args.dry_run:

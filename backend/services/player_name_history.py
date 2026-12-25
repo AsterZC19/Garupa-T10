@@ -8,7 +8,7 @@ from services.timeutil import now_ms
 def init_name_history():
     table = PlayerNameHistory.__table__
     with db.engine.connect() as connection:
-        # Serialize schema inspection/migration across web and scheduler processes.
+        # Cross-process write lock
         connection.exec_driver_sql('BEGIN IMMEDIATE')
         try:
             columns = connection.exec_driver_sql(
@@ -20,14 +20,12 @@ def init_name_history():
             connection.execute(CreateTable(table, if_not_exists=True))
             connection.execute(CreateTable(PlayerNameObservation.__table__, if_not_exists=True))
             if legacy:
-                # Preserve legacy ordering; missing times are filled once below.
                 connection.exec_driver_sql("""
                     INSERT INTO player_name_history (uid, name, first_seen, last_observed)
                     SELECT uid, name, NULL, last_seen FROM player_name_history_legacy
                     ORDER BY last_seen, uid, name
                 """)
-            # Also repair NULL times created by the previous migration version.
-            # Persist the fallback so reopening/restarting never refreshes it.
+            # Backfill NULL first_seen once
             connection.execute(table.update().where(table.c.first_seen.is_(None))
                                .values(first_seen=now_ms()))
             for index in table.indexes:
@@ -39,11 +37,7 @@ def init_name_history():
 
 
 def record_names(users, observed_at=None, *, source='profile:jp'):
-    """Record transitions within a feed, not repeated disagreement across feeds.
-
-    Ranking callers must identify the server and period so frozen historical
-    rankings cannot repeatedly replay a name over the current ranking/profile.
-    """
+    """Record name transitions per source feed."""
     timestamp = now_ms() if observed_at is None else int(observed_at)
     rows = {}
     for user in users:
@@ -58,7 +52,7 @@ def record_names(users, observed_at=None, *, source='profile:jp'):
     table = PlayerNameHistory.__table__
     observations = PlayerNameObservation.__table__
     with db.engine.connect() as connection:
-        # Compare and append under one SQLite write lock, including other processes.
+        # Cross-process write lock
         connection.exec_driver_sql('BEGIN IMMEDIATE')
         try:
             for uid, name in rows.items():
@@ -74,8 +68,7 @@ def record_names(users, observed_at=None, *, source='profile:jp'):
                         uid=uid, source=source, name=name, observed_at=timestamp))
                 latest = connection.execute(select(table).where(table.c.uid == uid)
                                             .order_by(table.c.id.desc()).limit(1)).mappings().first()
-                # An unchanged feed is not another rename, even when a different
-                # feed most recently reported a different (possibly cached) name.
+                # Ignore unchanged feed even if another source differs
                 if previous and previous['name'] == name and latest and latest['name'] != name:
                     continue
                 if latest and timestamp < latest['last_observed']:

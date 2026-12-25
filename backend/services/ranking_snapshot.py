@@ -2,12 +2,7 @@
 
 
 def latest_snapshot_by_uid(points):
-    """Return only players present at the newest snapshot timestamp.
-
-    Both eventtop and monthlyRanking/top retain points and user profiles for
-    former ranking members. Their last known scores are not current scores.
-    Compare raw timestamps before any minute bucketing.
-    """
+    """Return players present at the newest raw snapshot timestamp."""
     latest_ts = None
     snapshot = {}
     for point in points:

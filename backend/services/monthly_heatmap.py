@@ -1,11 +1,4 @@
-# backend/services/monthly_heatmap.py
-"""月榜热力图缓存：从 monthly_chart_points 的逐次快照计算「PT 创下新高」次数并落库。
-
-与活动榜热力图（services/heatmap.py）逻辑一致，只是数据源不同：
-- 活动榜：调度器每小时从 Bestdori 拉逐分钟榜单计算；
-- 月榜：官方 API 只提供当前 top 快照，调度器每分钟落一条快照到
-  monthly_chart_points，这里直接读这些快照统计即可。
-"""
+"""Monthly heatmap cache computation from monthly_chart_points."""
 import json
 from collections import defaultdict
 
@@ -22,7 +15,7 @@ TOP_UID_COUNT = 10
 
 
 def compute_monthly_heatmap_cache(monthly_id, hours=HEATMAP_MAX_HOURS):
-    """预计算某期月榜 top-N 玩家的热力图计数并落库。返回写入的玩家数。"""
+    """Compute and store monthly heatmap cache; return stored player count."""
     monthly_id = int(monthly_id)
     points = repo.get_monthly_chart_points(monthly_id)
     if not points:
@@ -47,7 +40,6 @@ def compute_monthly_heatmap_cache(monthly_id, hours=HEATMAP_MAX_HOURS):
     if not counts_by_uid:
         return None
 
-    # 目标玩家：优先当前 top 快照（展示行一致），否则按最新 PT 取前 N
     target_uids = [str(s.uid) for s in repo.get_monthly_top_scores(monthly_id, TOP_UID_COUNT)]
     if not target_uids:
         target_uids = [
@@ -72,6 +64,6 @@ def compute_monthly_heatmap_cache(monthly_id, hours=HEATMAP_MAX_HOURS):
 
 
 def monthly_heatmap_cache_covers_window(monthly_id, end_at_ms):
-    """缓存是否已覆盖到月榜结束小时（用于已结束月榜只算一次）。"""
+    """Return True if cache covers the monthly period end hour."""
     latest_ref_ts = repo.get_monthly_heatmap_latest_ref_ts(monthly_id)
     return covers_window(latest_ref_ts, end_at_ms)

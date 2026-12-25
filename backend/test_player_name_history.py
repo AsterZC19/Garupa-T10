@@ -174,7 +174,7 @@ class NameHistoryTests(unittest.TestCase):
             expected = get_name_history(123)
             self.assertEqual([r['name'] for r in expected], ['新名', '中间名', '旧名'])
 
-            # Persist source state: reconnect/startup must not restart the loop.
+            # Unchanged feed must not replay an old name
             db.session.remove()
             db.engine.dispose()
             init_name_history()
@@ -183,11 +183,11 @@ class NameHistoryTests(unittest.TestCase):
                 event_ingestion.refresh_event_top_data('1')
             self.assertEqual(get_name_history(123), expected)
 
-            # Catch-up to the current name does not create a duplicate either.
+            # Catch-up to current name creates no duplicate
             monthly_top['users'][0]['name'] = '新名'
             monthly_ingestion.refresh_monthly_top(1)
             self.assertEqual(get_name_history(123), expected)
-            # A real return to an old name still creates a new occurrence.
+            # Return to previous name appends a new row
             event_top['users'][0]['name'] = '旧名'
             event_ingestion.refresh_event_top_data('1')
             monthly_ingestion.refresh_monthly_top(1)

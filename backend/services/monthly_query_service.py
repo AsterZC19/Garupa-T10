@@ -1,7 +1,4 @@
-# backend/services/monthly_query_service.py
-"""月榜查询服务：top 玩家 / 曲线 / 热力图。逻辑与 event_query_service 对齐，
-数据源为月榜专用表（monthly_scores / monthly_chart_points / monthly_heatmap_cache）。
-"""
+"""Monthly ranking query service (top players, chart, heatmap)."""
 from collections import defaultdict
 
 from services import monthly_repository as repo
@@ -28,15 +25,12 @@ def clear_monthly_query_cache():
 
 
 def clear_monthly_heatmap_cache():
-    """只清热力图内存缓存：热力图按需重算后，让下一次读取拿到新缓存。"""
+    """Clear in-memory heatmap cache only."""
     heatmap_cache.clear()
 
 
 def get_top_players(monthly_id, limit=10):
-    """月榜 top N：当前 PT + 上一整点时速/周回次数/平均PT（从逐次快照计算）。
-
-    与活动榜的语义一致：以「上一整点」为窗口计算时速。
-    """
+    """Return monthly top-N scores with previous-hour speed stats."""
     cache_key = ('top', int(monthly_id), limit)
     cached = top_players_cache.get(cache_key)
     if cached is not None:
@@ -47,8 +41,7 @@ def get_top_players(monthly_id, limit=10):
         return None
 
     current_time_ms = now_ms()
-    # end_at == 0 视为后端未提供结束时间，锚定到当前时刻（否则 end_ts=0、
-    # start_ts=-3600000、is_new 恒为 True，导致时速永远为 0）。
+    # end_at == 0 means open-ended
     anchor_ts = current_time_ms if period.end_at == 0 or current_time_ms < period.end_at else period.end_at
     end_ts = (anchor_ts // 3600000) * 3600000
     start_ts = end_ts - 3600000
@@ -92,7 +85,7 @@ def get_top_players(monthly_id, limit=10):
 
 
 def get_chart_series(monthly_id, interval='15m'):
-    """月榜 top 玩家 PT 曲线（预聚合 + 降采样）。interval: '15m' | '1h'。"""
+    """Return monthly PT chart series. interval: '15m' | '1h'."""
     cache_key = ('chart', int(monthly_id), interval)
     cached = chart_cache.get(cache_key)
     if cached is not None:
@@ -118,11 +111,7 @@ def get_chart_series(monthly_id, interval='15m'):
 
 
 def get_heatmap(monthly_id, limit=10, hours=HEATMAP_DEFAULT_HOURS, uids=None):
-    """月榜 top N 玩家的 48h 活跃热力图（读 monthly_heatmap_cache）。
-
-    时间换算与响应组装与活动榜共用 services/heatmap_time.build_heatmap_response；
-    结构与活动榜一致：players[uid].counts 数组 index 0 最旧，ref_ts 为最新格子起始 UTC ms。
-    """
+    """Return cached 48h monthly heatmap payload."""
     hours = min(max(1, hours), HEATMAP_MAX_HOURS)
     uid_key = tuple(sorted(str(u) for u in uids)) if uids else None
     cache_key = ('heat', int(monthly_id), limit, hours, uid_key)

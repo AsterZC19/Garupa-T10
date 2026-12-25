@@ -75,7 +75,6 @@ def upsert_event(event_id, name, event_type, start_at, end_at, banner_url=None, 
 
 def replace_scores(event_id, rows):
     event_id = str(event_id)
-    # DELETE + bulk_insert is faster than row-by-row comparison in SQLite
     Score.query.filter_by(event_id=event_id).delete()
     if rows:
         db.session.bulk_insert_mappings(Score, rows)
@@ -92,7 +91,6 @@ def append_chart_points_if_missing(event_id, points, chunk_size=400, min_timesta
     if not points:
         return 0
 
-    # Filter to only process points newer than min_timestamp
     if min_timestamp:
         points = [p for p in points if p['timestamp'] >= min_timestamp]
         if not points:
@@ -138,7 +136,7 @@ def append_chart_points_if_missing(event_id, points, chunk_size=400, min_timesta
 
 
 def get_chart_data_cache(event_id, interval='15m'):
-    """Read pre-computed chart data from cache table — simple SELECT, no GROUP BY."""
+    """Read precomputed chart_data_cache rows."""
     try:
         from models import ChartDataCache
         rows = ChartDataCache.query.with_entities(
@@ -153,7 +151,7 @@ def get_chart_data_cache(event_id, interval='15m'):
 
 
 def _update_chart_data_cache(event_id, changed_items):
-    """Incrementally update chart_data_cache from newly inserted/updated history rows."""
+    """Incrementally update chart_data_cache from changed history rows."""
     if not changed_items:
         return
     try:
@@ -162,7 +160,6 @@ def _update_chart_data_cache(event_id, changed_items):
         return
 
     event_id = str(event_id)
-    # Compute bucket entries for both intervals, keeping max pt per bucket
     buckets = {}  # (uid, interval, bucket_ts) -> {'pt': max_pt, 'name': name}
     for item in changed_items:
         uid = str(item['uid'])
@@ -176,7 +173,6 @@ def _update_chart_data_cache(event_id, changed_items):
             if key not in buckets or pt > buckets[key]['pt']:
                 buckets[key] = {'pt': pt, 'name': name}
 
-    # Only load buckets changed by this batch, using the composite primary key.
     try:
         existing = {}
         for keys in chunked(list(buckets), 250):
@@ -217,7 +213,7 @@ def _update_chart_data_cache(event_id, changed_items):
 
 
 def backfill_chart_data_cache(event_id=None):
-    """Backfill chart_data_cache from player_score_history. Runs GROUP BY once per event."""
+    """Backfill chart_data_cache from player_score_history."""
     from models import ChartDataCache
 
     if event_id:
@@ -227,7 +223,6 @@ def backfill_chart_data_cache(event_id=None):
 
     total = 0
     for eid in events_to_process:
-        # Clear existing cache for this event
         ChartDataCache.query.filter_by(event_id=eid).delete()
 
         for interval, bucket_ms in [('15m', 900000), ('1h', 3600000)]:
@@ -269,7 +264,6 @@ def append_player_score_history_if_missing(event_id, rows, batch_size=2000, chun
         return 0
 
     event_id = str(event_id)
-    # Filter to only process rows newer than min_timestamp (skip already-stored data)
     if min_timestamp:
         rows = [r for r in rows if r['timestamp'] >= min_timestamp]
         if not rows:
@@ -318,7 +312,6 @@ def append_player_score_history_if_missing(event_id, rows, batch_size=2000, chun
         db.session.bulk_save_objects(batch)
         changed += len(batch)
 
-    # Incrementally update pre-computed chart cache from changed rows
     _update_chart_data_cache(event_id, changed_items)
 
     if changed:
@@ -345,7 +338,7 @@ def get_chart_history(event_id, start_ts=None, end_ts=None):
 
 
 def get_chart_history_aggregated(event_id, bucket_ms):
-    """Return chart data aggregated into time buckets in SQL, drastically reducing row count."""
+    """Return SQL-aggregated chart buckets from player_score_history."""
     bucket_key = func.floor(PlayerScoreHistory.timestamp / bucket_ms).cast(Integer)
     return db.session.query(
         PlayerScoreHistory.uid,
@@ -359,7 +352,7 @@ def get_chart_history_aggregated(event_id, bucket_ms):
 
 
 def get_chart_history_aggregated_fallback(event_id, bucket_ms):
-    """Fallback: aggregate from chart_points table when player_score_history has no data."""
+    """Return SQL-aggregated chart buckets from legacy chart_points."""
     bucket_key = func.floor(ChartPoint.timestamp / bucket_ms).cast(Integer)
     return db.session.query(
         ChartPoint.uid,
@@ -392,16 +385,11 @@ def get_history_for_uids(event_id, uids, start_ts=None, end_ts=None):
     ).order_by(PlayerScoreHistory.timestamp.asc()).all()
 
 
-# ---------------------------------------------------------------------------
-# 48h 热力图缓存（每小时由调度器预计算落库，页面读库即可）
-# ---------------------------------------------------------------------------
+# 48h heatmap cache
 
 
 def replace_heatmap_cache(event_id, rows):
-    """全量替换某活动的前 N 名热力图缓存。
-
-    rows: [(uid, counts_json, ref_ts)]，counts_json 为 JSON 数组（index 0 最旧）。
-    """
+    """Replace event heatmap cache. rows: [(uid, counts_json, ref_ts)]."""
     event_id = str(event_id)
     EventHeatmapCache.query.filter_by(event_id=event_id).delete()
     if rows:
@@ -420,7 +408,7 @@ def replace_heatmap_cache(event_id, rows):
 
 
 def get_heatmap_cache_rows(event_id):
-    """返回该活动全部热力图缓存行 [(uid, counts_json, ref_ts)]。表不存在时容错返回 []。"""
+    """Return [(uid, counts_json, ref_ts)] for event_id, or [] on missing table."""
     try:
         rows = EventHeatmapCache.query.filter_by(event_id=str(event_id)).all()
         return [(r.uid, r.counts, r.ref_ts) for r in rows]
@@ -429,7 +417,7 @@ def get_heatmap_cache_rows(event_id):
 
 
 def get_heatmap_cache_latest_ref_ts(event_id):
-    """该活动缓存中最新格子的起始 UTC 毫秒；无缓存或表不存在时返回 None。"""
+    """Return latest cached ref_ts (UTC ms), or None."""
     try:
         row = EventHeatmapCache.query.filter_by(event_id=str(event_id)).order_by(
             EventHeatmapCache.ref_ts.desc()
@@ -440,7 +428,7 @@ def get_heatmap_cache_latest_ref_ts(event_id):
 
 
 def get_event_last_stored_ts(event_id):
-    """该活动已存储的最大逐分钟快照时间戳；无数据返回 0。用于按需重算判断。"""
+    """Return max stored PlayerScoreHistory timestamp (ms), or 0."""
     row = db.session.query(func.max(PlayerScoreHistory.timestamp)).filter_by(
         event_id=str(event_id)
     ).first()
@@ -448,7 +436,7 @@ def get_event_last_stored_ts(event_id):
 
 
 def get_event_min_history_ts(event_id):
-    """该活动已存储的最小逐分钟快照时间戳；无数据返回 0。用于判断历史是否已被裁剪。"""
+    """Return min stored PlayerScoreHistory timestamp (ms), or 0."""
     row = db.session.query(func.min(PlayerScoreHistory.timestamp)).filter_by(
         event_id=str(event_id)
     ).first()
@@ -456,7 +444,7 @@ def get_event_min_history_ts(event_id):
 
 
 def get_event_max_history_ts_for_uids(event_id, uids, end_ts=None):
-    """指定 uids 在该活动中的最大历史快照时间戳；无数据返回 0。"""
+    """Return max PlayerScoreHistory timestamp (ms) for uids, or 0."""
     uids = [str(u) for u in uids if u]
     if not uids:
         return 0
@@ -471,7 +459,7 @@ def get_event_max_history_ts_for_uids(event_id, uids, end_ts=None):
 
 
 def get_scores_latest_updated_at(event_id):
-    """该活动 scores 表最近一次更新时间（ms）；无数据返回 None。"""
+    """Return max Score.updated_at (ms), or None."""
     row = db.session.query(func.max(Score.updated_at)).filter_by(
         event_id=str(event_id)
     ).first()
@@ -479,7 +467,7 @@ def get_scores_latest_updated_at(event_id):
 
 
 def get_event_heatmap_latest_updated_at(event_id):
-    """缓存最近一次写入时间（ms）。无缓存返回 None。用于按需重算判断。"""
+    """Return max EventHeatmapCache.updated_at (ms), or None."""
     try:
         row = EventHeatmapCache.query.filter_by(event_id=str(event_id)).order_by(
             EventHeatmapCache.updated_at.desc()

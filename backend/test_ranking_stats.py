@@ -60,12 +60,7 @@ class RankingStatsTests(unittest.TestCase):
         ])
 
     def test_event_350_straddling_boundaries_match_true_t1_and_t2_stats(self):
-        """Reproduces Event 350: ~61s Bestdori polls straddling start_ts and end_ts.
-
-        Previously, flooring timestamps shifted -4.5s -> -60s and +56.3s -> 0s,
-        dropping T1's first run from hourly_speed while counting it in run_count,
-        and adding T2's post-hour run to hourly_speed while excluding it from run_count.
-        """
+        """Event 350: ~61s polls straddling start_ts and end_ts."""
         start_ts = 1796205600000
         end_ts = start_ts + HOUR_MS
 
@@ -77,8 +72,7 @@ class RankingStatsTests(unittest.TestCase):
         ))
         db.session.commit()
 
-        # Build 27 runs for T1 (~12,158/run, total +328,275) with a run at +56.3s
-        # and 27 runs for T2 (~11,738/run, total +316,935) with an extra run at end_ts + 51.4s.
+        # 27 runs for T1 (+328,275), 27 for T2 (+316,935), plus T2 run at end_ts + 51.4s
         t1_start_pt = 21835610
         t2_start_pt = 17039555
         t1_run_deltas = [12195] + [12157] * 25 + [12155]  # sum = 328275
@@ -91,13 +85,13 @@ class RankingStatsTests(unittest.TestCase):
             {'uid': '28245527', 'time': start_ts - 4500, 'value': t1_start_pt},
             {'uid': '82905961', 'time': start_ts - 4500, 'value': t2_start_pt},
         ]
-        # +56.3s: T1 already finished run #1; T2 has not yet finished run #1
+        # +56.3s: T1 run #1 done, T2 pending
         t1_cur = t1_start_pt + t1_run_deltas[0]
         t2_cur = t2_start_pt
         points.append({'uid': '28245527', 'time': start_ts + 56300, 'value': t1_cur})
         points.append({'uid': '82905961', 'time': start_ts + 56300, 'value': t2_cur})
 
-        # Remaining 26 runs for T1 and all 27 runs for T2 spread inside the hour, ending at end_ts - 9.6s
+        # Remaining runs inside window, ending at end_ts - 9.6s
         for i in range(26):
             ts = start_ts + (i + 2) * 120000
             t1_cur += t1_run_deltas[i + 1]
@@ -110,7 +104,7 @@ class RankingStatsTests(unittest.TestCase):
         points.append({'uid': '28245527', 'time': end_ts - 9600, 'value': t1_cur})
         points.append({'uid': '82905961', 'time': end_ts - 9600, 'value': t2_cur})
 
-        # After end_ts (+51.4s): T2 finishes a 28th run (belongs to NEXT hour!)
+        # After end_ts (+51.4s): next hour
         points.append({'uid': '28245527', 'time': end_ts + 51400, 'value': t1_cur})
         points.append({'uid': '82905961', 'time': end_ts + 51400, 'value': t2_cur + 11775})
 
@@ -130,20 +124,20 @@ class RankingStatsTests(unittest.TestCase):
         by_uid = {p['uid']: p for p in top}
         dt_h = ((end_ts - 9600) - (start_ts - 4500)) / HOUR_MS
 
-        # T1: 328,275 PT over 27 runs -> avg 12,158 (NOT 316,080 / 11,706)
+        # T1: 328275 / 27
         self.assertEqual(by_uid['28245527']['run_count'], 27)
         self.assertEqual(by_uid['28245527']['average_pt'], 328275 // 27)
         self.assertEqual(by_uid['28245527']['hourly_speed'], round(328275 / dt_h))
         self.assertEqual(by_uid['28245527']['speed_rank'], 1)
 
-        # T2: 316,935 PT over 27 runs -> avg 11,738 (NOT 328,710 / 12,174)
+        # T2: 316935 / 27
         self.assertEqual(by_uid['82905961']['run_count'], 27)
         self.assertEqual(by_uid['82905961']['average_pt'], 316935 // 27)
         self.assertEqual(by_uid['82905961']['hourly_speed'], round(316935 / dt_h))
         self.assertEqual(by_uid['82905961']['speed_rank'], 2)
 
     def test_partial_hour_window_does_not_inflate_average_pt(self):
-        """Reproduces Event 335 rank 10: 19 min of data (9 runs) must not scale average_pt by 60/19."""
+        """Event 335 rank 10: 19m partial window (9 runs)."""
         start_ts = 1783504800000
         end_ts = start_ts + HOUR_MS
         base_pt = 34079824
@@ -159,10 +153,10 @@ class RankingStatsTests(unittest.TestCase):
         hourly_speed, run_count, average_pt = calculate_hourly_stats(history, start_ts, end_ts, is_new=False)
         self.assertEqual(run_count, 9)
         self.assertEqual(hourly_speed, round(693768 / (18 / 60)))
-        self.assertEqual(average_pt, 693768 // 9)  # 77,085, NOT 243,427
+        self.assertEqual(average_pt, 693768 // 9)
 
     def test_stale_pre_window_gap_does_not_count_bogus_run(self):
-        """Reproduces Event 336 rank 10: a 530m-old point before start_ts must not add a bogus run."""
+        """Event 336 rank 10: stale pre-window point (>15m) excluded."""
         start_ts = 1784368800000
         end_ts = start_ts + HOUR_MS
         history = [
@@ -176,7 +170,7 @@ class RankingStatsTests(unittest.TestCase):
         history.append(_pt_row(end_ts, cur))
 
         hourly_speed, run_count, average_pt = calculate_hourly_stats(history, start_ts, end_ts, is_new=False)
-        self.assertEqual(run_count, 14)  # NOT 15
+        self.assertEqual(run_count, 14)
         self.assertEqual(average_pt, 32391)
         self.assertEqual(hourly_speed, round((14 * 32391) / (28 / 60)))
 
@@ -230,11 +224,7 @@ class RankingStatsTests(unittest.TestCase):
         self.assertEqual(calculate_hourly_stats(unsorted, start_ts, end_ts, is_new=False), (20000, 2, 10000))
 
     def test_hourly_stats_matches_heatmap_on_post_boundary_raw_timestamps(self):
-        """Cross-check against heatmap_time._activity_counts_by_uid on ~61s raw ms polls.
-
-        Reproduces Event 350 clean Bestdori timestamps landing at +6.98s and +19.89s
-        after :00:00, which previously diverged under find_closest_point.
-        """
+        """Cross-check hourly stats vs heatmap on ~61s raw ms polls."""
         h0 = 1796198400000  # 17:00 JST (exact hour boundary)
         h1 = h0 + HOUR_MS   # 18:00 JST
         h2 = h1 + HOUR_MS   # 19:00 JST
@@ -242,17 +232,13 @@ class RankingStatsTests(unittest.TestCase):
         raw_pts = [
             # Pre-h0 baseline (-54.02s before 17:00)
             (h0 - 54020, 100000),
-            # +6.98s after 17:00 (closer to 17:00 than -54.02s, MUST count in [h0, h1))
+            # +6.98s after 17:00 -> [h0, h1)
             (h0 + 6980, 112000),
-            # 25 more runs inside [h0, h1)
             *[(h0 + (i + 2) * 120000, 112000 + (i + 1) * 12000) for i in range(25)],
-            # Last point in [h0, h1) (-41.11s before 18:00)
             (h1 - 41112, 112000 + 26 * 12000),
-            # +19.89s after 18:00 (closer to 18:00 than -41.11s, MUST count in [h1, h2), NOT [h0, h1))
+            # +19.89s after 18:00 -> [h1, h2)
             (h1 + 19888, 112000 + 27 * 12000),
-            # Another run inside [h1, h2)
             (h1 + 30 * MIN_MS, 112000 + 28 * 12000),
-            # Point in [h2, h2 + 1h)
             (h2 + 10000, 112000 + 29 * 12000),
         ]
         history = [_pt_row(ts, pt, uid='1') for ts, pt in raw_pts]
@@ -271,11 +257,7 @@ class RankingStatsTests(unittest.TestCase):
             self.assertEqual(average_pt, 12000)
 
     def test_hourly_stats_matches_heatmap_on_mixed_legacy_floored_and_raw_timestamps(self):
-        """Cross-check against heatmap_time when legacy minute-floored rows coexist with raw ms rows.
-
-        Reproduces live prod Event 350 DB state: (19:00:00.000, pt_190056) and
-        (20:00:00.000, pt_200051) alongside raw ms points.
-        """
+        """Cross-check hourly stats vs heatmap with mixed floored and raw ms rows."""
         start_ts = 1796205600000  # 19:00:00.000
         end_ts = start_ts + HOUR_MS  # 20:00:00.000
 

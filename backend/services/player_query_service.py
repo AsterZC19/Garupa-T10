@@ -11,7 +11,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAYER_DB_PATH = os.path.join(BASE_DIR, 'players.db')
 
 player_cache = TTLCache(60)
-card_cache = TTLCache(3600)  # 1 hour TTL, bounded
+card_cache = TTLCache(3600)  # 1h TTL
 characters_cache = TTLCache(24 * 3600)
 area_items_cache = TTLCache(24 * 3600)
 

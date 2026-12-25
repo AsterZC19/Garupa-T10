@@ -1,16 +1,11 @@
-# backend/services/garupa_protobuf.py
-"""最小 protobuf wire 解码器（按参考项目 StarFreedomX/GarupaSpeedTracker 的
-schema 定义驱动，无需 protoc 编译）。只实现月榜相关消息。
+"""Schema-driven protobuf wire decoder for monthly rankings.
 
-Schema 约定：{ 字段号: (字段名, 类型) }，类型为
-  'int'/'long'/'bool'/'string'，或 ('msg', schema) 表示内嵌消息，
-  或 ('msg_list', schema) 表示 repeated 内嵌消息。
+Schema: {field_no: (name, type)} where type is 'int'/'long'/'bool'/'string',
+('msg', schema), or ('msg_list', schema).
 """
 
 
-# ---------------------------------------------------------------------------
-# Schema（移植自参考项目）
-# ---------------------------------------------------------------------------
+# Schema
 
 _MASTER_SCHEMA = {
     1: ('monthlyRankingId', 'int'),
@@ -48,7 +43,7 @@ _RANKING_USER_LIST_SCHEMA = {
     1: ('entries', ('msg_list', _RANKING_USER_SCHEMA)),
 }
 
-# top/border 榜单响应：2=top、3=border（1=near，前端用不到）
+# 1=near, 2=top, 3=border
 RANKING_RESPONSE_SCHEMA = {
     1: ('monthlyRankingPointNearUsers', ('msg', _RANKING_USER_LIST_SCHEMA)),
     2: ('monthlyRankingPointTopUsers', ('msg', _RANKING_USER_LIST_SCHEMA)),
@@ -56,9 +51,7 @@ RANKING_RESPONSE_SCHEMA = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Wire 解码
-# ---------------------------------------------------------------------------
+# Wire decoder
 
 class _Reader:
     def __init__(self, data):
@@ -95,7 +88,7 @@ def _decode_message(data, schema):
         wire = key & 7
         spec = schema.get(field)
         if spec is None:
-            # 跳过未知字段
+            # skip unknown field
             if wire == 0:
                 r.read_varint()
             elif wire == 1:
@@ -145,7 +138,6 @@ def _decode_message(data, schema):
 
 
 def _as_list(value):
-    """把单值 / 列表 / 内嵌 entries 统一成列表。"""
     if value is None:
         return []
     if isinstance(value, list):
@@ -154,17 +146,14 @@ def _as_list(value):
 
 
 def parse_master_list(data):
-    """解析 /api/monthlyranking → [ {monthlyRankingId, name, startAt, endAt, assetBundleName, ...} ]"""
+    """Decode /api/monthlyranking entries."""
     root = _decode_message(data, MASTER_LIST_SCHEMA)
     entries = _as_list(root.get('entries'))
     return entries
 
 
 def parse_ranking(data):
-    """解析月榜 ranking 响应 → { 'top': [用户...], 'border': [用户...] }。
-
-    每个用户: {name, rank, point, userId, introduction, degreeId}
-    """
+    """Decode monthly ranking response into {'top': [...], 'border': [...]}."""
     root = _decode_message(data, RANKING_RESPONSE_SCHEMA)
     result = {}
     for key, field in (('top', 'monthlyRankingPointTopUsers'),

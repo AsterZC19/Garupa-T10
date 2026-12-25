@@ -21,8 +21,7 @@ class RankingSnapshotTests(unittest.TestCase):
         db.session.add(Event(event_id='345', start_at=0, end_at=999999))
         db.session.commit()
         event_ingestion._last_stored_ts.clear()
-        # The removed player's score remains in history and metadata. The two
-        # polls share a minute: membership must be selected before bucketing.
+        # Two polls share a minute; membership uses the newest raw timestamp.
         self.snapshot = {
             'users': [
                 {'uid': 'removed', 'name': '旧榜首', 'current_pt': 9999},

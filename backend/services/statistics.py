@@ -1,24 +1,18 @@
-# backend/services/statistics.py
 import bisect
 from models import PlayerScoreHistory, Event
 from collections import defaultdict
 from services.ttl_cache import TTLCache
 from services.timeutil import now_ms
 
-hourly_stats_cache = TTLCache(300)  # 5-minute cache for active events
-hourly_stats_cache_ended = TTLCache(3600)  # 1-hour cache for ended events
+hourly_stats_cache = TTLCache(300)  # 5m TTL
+hourly_stats_cache_ended = TTLCache(3600)  # 1h TTL
 
 def _find_index_lt(timestamps, target):
     """Return index of rightmost value < target, or -1 if all >= target."""
     return bisect.bisect_left(timestamps, target) - 1
 
 def calculate_hourly_stats(event_id):
-    """
-    Calculates hourly statistics for top 10 players for a given event.
-    - 时速 (hourly_speed): PT difference between points closest to hour boundaries.
-    - 周回次数 (run_count): Number of times the score changes for a player in an hour.
-    - 平均PT (average_pt): hourly_speed / run_count.
-    """
+    """Calculate hourly_speed, run_count, and average_pt per hour for event_id."""
     event_id_str = str(event_id)
     cached = hourly_stats_cache.get(event_id_str)
     if cached is not None:
@@ -39,18 +33,15 @@ def calculate_hourly_stats(event_id):
     if not history:
         return []
 
-    # Group all score records by user ID
     scores_by_uid = defaultdict(list)
     for uid, timestamp, pt in history:
         scores_by_uid[uid].append((timestamp, pt))
 
-    # Determine the range of hours
     min_ts = history[0].timestamp
     max_ts = history[-1].timestamp
     start_hour_ts = (min_ts // 3600000) * 3600000
     end_hour_ts = (max_ts // 3600000) * 3600000
 
-    # Pre-compute per-user arrays with separate timestamp/pt lists for bisect
     user_arrays = {}
     for uid, scores in scores_by_uid.items():
         timestamps = [s[0] for s in scores]
@@ -65,7 +56,6 @@ def calculate_hourly_stats(event_id):
         total_run_count = 0
 
         for uid, (timestamps, pts) in user_arrays.items():
-            # --- 1. Hourly Speed & 2. Run Count (aligned to [current_hour_ts, next_hour_ts)) ---
             si = _find_index_lt(timestamps, current_hour_ts)
             ei = _find_index_lt(timestamps, next_hour_ts)
             if si < 0 or ei <= si:
@@ -83,7 +73,6 @@ def calculate_hourly_stats(event_id):
                     peak_pt = pts[i]
             total_run_count += run_count
 
-        # --- 3. Average PT ---
         average_pt = (total_hourly_speed // total_run_count) if (total_run_count > 0 and total_hourly_speed > 0) else 0
 
         if total_hourly_speed > 0 or total_run_count > 0:
@@ -98,7 +87,6 @@ def calculate_hourly_stats(event_id):
 
     result = sorted(hourly_stats, key=lambda x: x['hour_timestamp'])
 
-    # Use longer cache for ended events
     current_time_ms = now_ms()
     if event.end_at > 0 and current_time_ms > event.end_at + 2 * 24 * 3600 * 1000:
         return hourly_stats_cache_ended.set(event_id_str, result)

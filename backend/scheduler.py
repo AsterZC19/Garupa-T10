@@ -1,4 +1,3 @@
-# backend/scheduler.py
 import logging
 import os
 import threading
@@ -29,7 +28,7 @@ from services.monthly_heatmap import compute_monthly_heatmap_cache, monthly_heat
 from services.song_ranking_service import backfill_ended_song_rankings
 from services.timeutil import now_ms
 
-KEEP_MINUTES = 30  # minutes of per-minute data to keep per ended event
+KEEP_MINUTES = 30  # ended-event retention (min)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -42,10 +41,7 @@ RANK_TO_DEGREE_ID = {
 
 
 def discover_new_events(app):
-    """
-    Fetches the complete list of events from Bestdori, identifies new events,
-    adds them to the database, and immediately backfills their 1-minute history.
-    """
+    """Fetch event list from Bestdori, insert new events, and backfill 1-min history."""
     with app.app_context():
         logging.info("Scheduler: Running discover_new_events task...")
         try:
@@ -135,9 +131,7 @@ def sync_event_player_degrees(event_id, t10_scores):
 
 
 def update_t10_achievements(app):
-    """
-    Checks for newly finished events since the last run and records T10 achievements.
-    """
+    """Record T10 achievements for newly finished events."""
     with app.app_context():
         logging.info("Scheduler: Running update_t10_achievements task...")
         try:
@@ -166,14 +160,12 @@ def update_t10_achievements(app):
                     logging.info(f"Processing T10 achievements for event: {event.event_id} - {event.name}")
                     t10_scores = _get_valid_event_t10_scores(event.event_id)
                     if t10_scores is None:
-                        # Refresh from upstream to replace any legacy/polluted scores
                         parse_and_store_event_data(event.event_id)
                         t10_scores = _get_valid_event_t10_scores(event.event_id)
 
                     if t10_scores:
                         sync_event_player_degrees(event.event_id, t10_scores)
 
-                    # --- Prune this event's data now that it has ended ---
                     _prune_event_data(event, app)
 
                     max_processed_id = max(max_processed_id, int(event.event_id))
@@ -192,9 +184,7 @@ def update_t10_achievements(app):
 
 
 def update_latest_event(app):
-    """
-    Fetches full data for the most recent event to ensure data is fresh.
-    """
+    """Fetch full data for the most recent event."""
     with app.app_context():
         logging.info("Scheduler: Running update_latest_event task...")
         try:
@@ -207,9 +197,7 @@ def update_latest_event(app):
 
 
 def record_top_10_scores(app):
-    """
-    Records the current top 10 player scores for the active event.
-    """
+    """Record top 10 scores for the active event."""
     with app.app_context():
         try:
             inserted = record_active_event_top_10()
@@ -221,9 +209,7 @@ def record_top_10_scores(app):
 
 
 def backfill_all_events_history(app):
-    """
-    Runs once on startup to backfill history for any existing events that are missing it.
-    """
+    """Backfill history for events missing score history."""
     with app.app_context():
         logging.info("Scheduler: Running backfill_all_events_history task...")
         try:
@@ -284,13 +270,7 @@ _heatmap_lock = threading.Lock()
 
 
 def refresh_heatmap_cache(app):
-    """每小时预计算并落库 top-10 玩家的 48h 热力图（读库，不再实时请求 Bestdori）。
-
-    - 进行中的活动：每次重算（数据在变）。
-    - 已结束的活动：只在缓存尚未覆盖到活动结束小时时算一次（数据已冻结）。
-    - 未开始的活动：跳过。
-    活动按「进行中优先、已结束按结束时间倒序」处理，保证当前活动最先有数据。
-    """
+    """Precompute top-10 48h heatmap cache (active: always; ended: once)."""
     if not _heatmap_lock.acquire(blocking=False):
         logging.info("Heatmap refresh already running; skipping this tick.")
         return
@@ -324,18 +304,16 @@ def refresh_heatmap_cache(app):
                 except Exception as e:
                     logging.error(f"Heatmap cache: failed for event {eid}: {e}", exc_info=True)
                     db.session.rollback()
-                time.sleep(1)  # 对 Bestdori 友好：首次回填会连续请求多个活动
+                time.sleep(1)
     finally:
         _heatmap_lock.release()
 
 
-# ---------------------------------------------------------------------------
-# 月榜（月間ランキング）
-# ---------------------------------------------------------------------------
+# Monthly rankings
 
 
 def refresh_monthly_master(app):
-    """每小时拉取月榜 master list，发现新的一期并落库。"""
+    """Fetch and upsert monthly ranking master list."""
     with app.app_context():
         logging.info("Scheduler: Running refresh_monthly_master task...")
         try:
@@ -350,7 +328,7 @@ def refresh_monthly_master(app):
 
 
 def record_monthly_top_10(app):
-    """每分钟刷新进行中的月榜 top 快照（官方 API）。"""
+    """Refresh active monthly ranking top snapshot."""
     with app.app_context():
         try:
             inserted = record_active_monthly_top()
@@ -365,11 +343,7 @@ _monthly_heatmap_lock = threading.Lock()
 
 
 def refresh_monthly_heatmap_cache(app):
-    """每小时从 monthly_chart_points 预计算月榜 top-10 热力图并落库。
-
-    - 进行中的月榜：每次重算（数据在变）。
-    - 已结束的月榜：只在缓存尚未覆盖到结束小时时算一次（数据已冻结）。
-    """
+    """Precompute monthly top-10 heatmap cache (active: always; ended: once)."""
     if not _monthly_heatmap_lock.acquire(blocking=False):
         logging.info("Monthly heatmap refresh already running; skipping this tick.")
         return
@@ -378,7 +352,7 @@ def refresh_monthly_heatmap_cache(app):
             from models import MonthlyRanking
             now = now_ms()
             periods = MonthlyRanking.query.all()
-            # end_at == 0 视为后端未提供结束时间（按进行中处理，每小时重算）
+            # end_at == 0 means open-ended
             active = [p for p in periods if p.start_at <= now and (p.end_at == 0 or p.end_at >= now)]
             ended = [p for p in periods if p.end_at and p.end_at < now]
             ended.sort(key=lambda p: p.end_at, reverse=True)
@@ -403,23 +377,17 @@ def refresh_monthly_heatmap_cache(app):
 
 
 def _prune_event_data(event, app):
-    """
-    After an event ends: backfill its chart_data_cache, then prune raw per-minute
-    history (keep only last N minutes) and clean up legacy chart_points.
-    """
+    """Backfill chart cache, prune history to KEEP_MINUTES, and delete legacy chart_points."""
     eid = event.event_id
     try:
-        # 0. Ensure heatmap cache is built/updated for current T10 before pruning history
         if not heatmap_cache_covers_window(eid, event.end_at) or not heatmap_cache_has_all_top_uids(eid):
             if compute_event_heatmap_cache_from_db(eid):
                 clear_event_heatmap_cache()
                 logging.info(f"Prune: Updated heatmap cache for event {eid} before pruning.")
 
-        # 1. Backfill chart cache for this event so charts don't need raw history
         logging.info(f"Prune: Backfilling chart cache for event {eid}...")
         backfill_chart_data_cache(event_id=eid)
 
-        # 2. Prune player_score_history: keep only last KEEP_MINUTES
         cutoff_ms = KEEP_MINUTES * 60 * 1000
         keep_threshold = event.end_at - cutoff_ms
         batch_size = 10000
@@ -444,7 +412,6 @@ def _prune_event_data(event, app):
         logging.info(f"Prune: Deleted {deleted:,} history rows for event {eid} "
                       f"(kept last {KEEP_MINUTES}min).")
 
-        # 3. Clean up legacy chart_points for this event
         cp = ChartPoint.query.filter_by(event_id=eid).delete()
         db.session.commit()
         if cp:
@@ -456,13 +423,7 @@ def _prune_event_data(event, app):
 
 
 def vacuum_databases(app):
-    """定期 VACUUM SQLite 库文件，回收删除行未归还的磁盘空间。
-
-    SQLite 删除行不会自动缩小 .db 文件；活动历史被 _prune_event_data 裁剪后，
-    空间要等 VACUUM 才真正释放。VACUUM 不能在任何事务内执行，故用 AUTOCOMMIT
-    连接跑；运行期间会短暂锁库，所以只在「没有任何活动进行中」的日子才真正
-    执行（避开逐分钟写入关键期），其余日子跳过、等下次空档。
-    """
+    """VACUUM SQLite databases (AUTOCOMMIT) when no event is active."""
     with app.app_context():
         now = now_ms()
         active_events = Event.query.filter(
@@ -506,14 +467,13 @@ def init_scheduler(app):
     scheduler.add_job(record_top_10_scores, 'interval', args=[app], minutes=1, start_date=next_minute, misfire_grace_time=60, executor='priority', max_instances=1)
     scheduler.add_job(backfill_all_events_history, 'date', args=[app], run_date=next_minute, misfire_grace_time=300, executor='default', max_instances=1)
     scheduler.add_job(refresh_heatmap_cache, 'interval', args=[app], hours=1, start_date=next_hour, misfire_grace_time=900, executor='heatmap', max_instances=1)
-    # 月榜任务
+    # Monthly jobs
     scheduler.add_job(refresh_monthly_master, 'interval', args=[app], hours=1, start_date=next_hour, misfire_grace_time=900, executor='default', max_instances=1)
     scheduler.add_job(record_monthly_top_10, 'interval', args=[app], minutes=1, start_date=next_minute, misfire_grace_time=60, executor='priority', max_instances=1)
     scheduler.add_job(refresh_monthly_heatmap_cache, 'interval', args=[app], hours=1, start_date=next_hour, misfire_grace_time=900, executor='heatmap', max_instances=1)
-    # 维护任务：每天低峰检查，仅在没有活动进行中的日子执行 VACUUM，
-    # 回收被裁剪数据占用的磁盘空间（有活动时跳过，等下次空档）
+    # Maintenance (runs only when idle)
     scheduler.add_job(vacuum_databases, 'cron', args=[app], hour=5, minute=12, misfire_grace_time=3600, executor='maintenance', max_instances=1)
-    # Immediate startup jobs (non-blocking, run 3s after scheduler starts)
+    # Startup jobs (+3s / +12s)
     scheduler.add_job(discover_new_events, 'date', args=[app], run_date=startup_delay, misfire_grace_time=300, executor='default', max_instances=1)
     scheduler.add_job(update_t10_achievements, 'date', args=[app], run_date=startup_delay, misfire_grace_time=300, executor='default', max_instances=1)
     scheduler.add_job(refresh_heatmap_cache, 'date', args=[app], run_date=startup_delay, misfire_grace_time=300, executor='heatmap', max_instances=1)
