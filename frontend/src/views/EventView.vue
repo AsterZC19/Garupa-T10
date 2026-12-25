@@ -198,12 +198,12 @@
 
 <script setup>
 import api from '../api'
-import EventSelector from '../components/EventSelector.vue'
-import MdSelect from '../components/MdSelect.vue'
-import ModeToggle from '../components/ModeToggle.vue'
-import TopPlayersTable from '../components/TopPlayersTable.vue'
-import SongRankingTable from '../components/SongRankingTable.vue'
-import ChartComponent from '../components/ChartComponent.vue'
+import EventSelector from '../components/ranking/EventSelector.vue'
+import MdSelect from '../components/common/MdSelect.vue'
+import ModeToggle from '../components/common/ModeToggle.vue'
+import TopPlayersTable from '../components/ranking/TopPlayersTable.vue'
+import SongRankingTable from '../components/ranking/SongRankingTable.vue'
+import ChartComponent from '../components/ranking/ChartComponent.vue'
 import { shallowRef, ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatTs } from '../utils.js'

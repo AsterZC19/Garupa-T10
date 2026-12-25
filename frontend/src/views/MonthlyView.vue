@@ -152,10 +152,10 @@
 
 <script setup>
 import api from '../api'
-import ModeToggle from '../components/ModeToggle.vue'
-import MdSelect from '../components/MdSelect.vue'
-import TopPlayersTable from '../components/TopPlayersTable.vue'
-import ChartComponent from '../components/ChartComponent.vue'
+import ModeToggle from '../components/common/ModeToggle.vue'
+import MdSelect from '../components/common/MdSelect.vue'
+import TopPlayersTable from '../components/ranking/TopPlayersTable.vue'
+import ChartComponent from '../components/ranking/ChartComponent.vue'
 import { shallowRef, ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatTs } from '../utils.js'

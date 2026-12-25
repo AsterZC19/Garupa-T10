@@ -55,9 +55,9 @@
 
 <script setup>
 import { ref } from 'vue';
-import Sidebar from './components/Sidebar.vue';
-import ThemeToggle from './components/ThemeToggle.vue';
-import LanguageSwitcher from './components/LanguageSwitcher.vue';
+import Sidebar from './components/common/Sidebar.vue';
+import ThemeToggle from './components/common/ThemeToggle.vue';
+import LanguageSwitcher from './components/common/LanguageSwitcher.vue';
 import { useI18n } from './i18n.js';
 
 const { t } = useI18n();

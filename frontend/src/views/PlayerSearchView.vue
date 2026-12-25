@@ -294,12 +294,12 @@
 import { ref, watch, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import api from '../api';
-import PlayerSearch from '../components/PlayerSearch.vue';
-import PlayerNameHistory from '../components/PlayerNameHistory.vue';
-import PlayerT10Grid from '../components/PlayerT10Grid.vue';
-import PlayerCareerSection from '../components/PlayerCareerSection.vue';
-import DegreeDisplay from '../components/DegreeDisplay.vue';
-import CardIcon from '../components/CardIcon.vue';
+import PlayerSearch from '../components/player/PlayerSearch.vue';
+import PlayerNameHistory from '../components/player/PlayerNameHistory.vue';
+import PlayerT10Grid from '../components/player/PlayerT10Grid.vue';
+import PlayerCareerSection from '../components/player/PlayerCareerSection.vue';
+import DegreeDisplay from '../components/player/DegreeDisplay.vue';
+import CardIcon from '../components/player/CardIcon.vue';
 import { useI18n } from '../i18n.js';
 
 const { t, locale } = useI18n();
