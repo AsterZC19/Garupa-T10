@@ -1,6 +1,5 @@
 <template>
   <div class="p-4 sm:p-6 max-w-7xl mx-auto">
-    <!-- 顶部工具栏卡片：切换 + 活动选择 + 刷新 -->
     <header class="md-elevated-card p-3 sm:px-4 sm:py-3 mb-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <ModeToggle model-value="event" @update:model-value="goMonthly" class="order-1" />
@@ -11,19 +10,18 @@
       </div>
     </header>
 
-    <!-- 活动信息卡：标题 + 进度条 + KPI 概览 -->
     <section v-if="currentEvent" class="mb-4 transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
       <div class="md-elevated-card p-4 sm:p-5">
         <div class="flex flex-col-reverse md:flex-row items-center md:items-stretch justify-between gap-5">
           <div class="flex-grow flex flex-col text-center min-w-0">
             <div class="flex flex-col justify-center flex-1">
-              <h1 class="text-2xl font-bold mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-pink-400 hover:scale-105 transition-transform">
+              <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500 dark:from-slate-100 dark:via-slate-200 dark:to-slate-400">
                 {{ eventName }}
               </h1>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-[13px] text-md-on-surface-variant justify-center mb-1 tabular-nums">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] sm:text-[14px] text-md-on-surface-variant justify-center mb-1 tabular-nums">
                 <span class="md-chip md-chip--primary">{{ eventTypeLabel(currentEvent.type) }}</span>
                 <span v-if="isUpcoming" class="md-chip md-chip--outlined">{{ t('common.upcomingChip') }}</span>
-                <span class="text-[11px]">
+                <span class="text-[12.5px]">
                   {{ t('event.bestdoriPrefix') }}
                   <a href="https://bestdori.com" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-md-primary transition-colors">Bestdori</a><template v-if="t('event.bestdoriSuffix')">{{ ' ' + t('event.bestdoriSuffix') }}</template>
                 </span>
@@ -35,9 +33,9 @@
           </div>
         </div>
 
-        <!-- 活动进度条 -->
+        <!-- Progress -->
         <div v-if="eventProgress" class="mt-4 pt-3.5" style="border-top: 1px solid var(--md-sys-color-border-subtle);">
-          <div class="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2 text-[13px] mb-1.5 tabular-nums">
             <span class="font-medium text-md-on-surface">{{ eventProgress.percentLabel }}</span>
             <span class="text-md-on-surface-variant">{{ eventProgress.statusText }}</span>
           </div>
@@ -47,51 +45,51 @@
               :style="{ width: `${eventProgress.percent}%` }"
             />
           </div>
-          <div class="flex items-center justify-between gap-2 text-[11px] text-md-on-surface-variant mt-1.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2 text-[12.5px] text-md-on-surface-variant mt-1.5 tabular-nums">
             <span>{{ t('common.start') }}{{ formatTs(currentEvent.start_at) }}</span>
             <span>{{ t('common.end') }}{{ formatTs(currentEvent.end_at) }}</span>
           </div>
         </div>
 
-        <!-- 紧凑 KPI 概览条（纯由现有 topPlayers 计算，无额外请求） -->
+        <!-- KPI -->
         <div
           v-if="!isUpcoming && kpiSummary"
           class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4 pt-3.5"
           style="border-top: 1px solid var(--md-sys-color-border-subtle);"
         >
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.first }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.first }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.firstPt }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.firstSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.cutoff }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.cutoff }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.cutoffPt }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.cutoffSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.fastest }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-increment tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.fastest }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-increment tabular-nums leading-tight truncate">
               {{ kpiSummary.fastestSpeed }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate" :title="kpiSummary.fastestSub">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate" :title="kpiSummary.fastestSub">
               {{ kpiSummary.fastestSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.active }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.active }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.activeRatio }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.updatedShort }}
             </div>
           </div>
@@ -100,7 +98,7 @@
     </section>
 
     <main class="space-y-4">
-      <!-- T10 时速 / 歌榜 T10 卡片 -->
+      <!-- Rankings -->
       <div v-if="!isUpcoming" class="md-elevated-card overflow-hidden transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
         <div
           class="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3"
@@ -135,7 +133,6 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 ml-auto">
-            <!-- 歌榜：单曲/组曲显示标签，多曲显示下拉选择 -->
             <template v-if="rankingMode === 'song' && hasSongRanking && !isSongRankingLoading">
               <MdSelect
                 v-if="songOptions.length > 1"
@@ -148,7 +145,7 @@
                 {{ activeSongLabel }}
               </span>
             </template>
-            <span class="text-[11px] tabular-nums text-md-on-surface-variant whitespace-nowrap">
+            <span class="text-[12.5px] font-medium tabular-nums text-md-on-surface-variant whitespace-nowrap">
               {{ t('table.updatedAt', { time: rankingMode === 'song' ? songUpdatedTime : tableUpdatedTime }) }}
             </span>
           </div>
@@ -164,7 +161,7 @@
         />
       </div>
 
-      <!-- 时速曲线（仅肝榜模式显示） -->
+      <!-- Speed curve -->
       <div v-if="!isUpcoming && rankingMode === 'pt'" class="md-elevated-card overflow-hidden">
         <div
           class="flex items-center justify-between px-4 py-3"
@@ -175,22 +172,21 @@
           </h3>
         </div>
         <div class="p-3 sm:p-4">
-          <div v-if="isChartLoading" class="h-[680px] sm:h-[780px] md:h-[860px] flex items-center justify-center text-sm text-md-on-surface-variant">
+          <div v-if="isChartLoading" class="h-[680px] sm:h-[780px] md:h-[860px] flex items-center justify-center text-[15px] text-md-on-surface-variant">
             <span class="animate-pulse">{{ t('common.chartLoading') }}</span>
           </div>
           <ChartComponent v-else :series="chartSeries" :current-event="currentEvent" />
         </div>
       </div>
 
-      <!-- 活动暂未开始：数据区占位 + 倒计时 -->
+      <!-- Upcoming -->
       <div v-if="isUpcoming" class="md-elevated-card px-6 py-12 text-center">
         <div class="text-lg font-semibold mb-1.5">{{ t('event.upcomingTitle') }}</div>
-        <div class="text-sm text-md-on-surface-variant mb-5">{{ t('event.upcomingSubtitle') }}</div>
+        <div class="text-[15px] text-md-on-surface-variant mb-5">{{ t('event.upcomingSubtitle') }}</div>
         <div class="text-4xl sm:text-5xl font-semibold tabular-nums tracking-tight text-md-primary">{{ countdownText }}</div>
       </div>
 
-      <!-- 页脚 -->
-      <footer class="pt-3 pb-1 text-center text-xs text-md-on-surface-variant">
+      <footer class="pt-3 pb-1 text-center text-[13px] text-md-on-surface-variant">
         {{ t('common.builtByPrefix') }}<span>Garupa T10</span>{{ t('common.builtBySuffix') }}
         <a href="https://github.com/AsterZC19/Garupa-T10" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-md-primary transition-colors">
           GitHub
@@ -225,7 +221,7 @@ const events = ref([])
 const selectedEventId = ref(null)
 const selectedHour = ref(null)
 const currentEvent = ref(null)
-const nowTs = ref(Date.now())   // 每秒更新，用于「活动暂未开始」倒计时
+const nowTs = ref(Date.now())
 const topPlayers = ref([])
 const chartSeries = shallowRef({})
 const heatmapData = ref({ ref_ts: null, global_max: 0, players: {} })
@@ -270,13 +266,11 @@ const activeSongLabel = computed(() => formatSongLabel(activeSong.value))
 
 const eventName = computed(() => currentEvent.value ? currentEvent.value.name : t('common.loading'))
 
-// 该活动是否尚未开始（远端已给出新活动，但未到 start_at）
 const isUpcoming = computed(() => {
   if (!currentEvent.value) return false
   return nowTs.value < currentEvent.value.start_at
 })
 
-// 距离活动开始的倒计时文本
 const countdownText = computed(() => {
   if (!isUpcoming.value || !currentEvent.value) return ''
   return formatCountdown(currentEvent.value.start_at - nowTs.value)
@@ -424,7 +418,7 @@ const kpiSummary = computed(() => {
 const isRefreshing = ref(false)
 const isChartLoading = ref(false)
 const refreshInterval = ref(null)
-const REFRESH_INTERVAL_SECONDS = 2 * 60; // 2 minutes
+const REFRESH_INTERVAL_SECONDS = 2 * 60;
 const countdown = ref(REFRESH_INTERVAL_SECONDS);
 
 const refreshButtonText = computed(() => {
@@ -454,7 +448,6 @@ async function loadChartDataAsync(eid, interval) {
 async function loadHeatmapData(eid, uids = []) {
   if (!eid) return
   try {
-    // 传表格正在展示的玩家 uid，后端只返回这些玩家并据此归一化颜色
     const params = new URLSearchParams()
     if (uids && uids.length) {
       params.append('uids', uids.join(','))
@@ -487,7 +480,7 @@ async function loadSongRanking(eid, force = false) {
   } catch (error) {
     if (reqId !== songRankingRequestId) return
     console.error('获取歌榜数据失败:', error)
-    // Keep null so switching back to the song tab retries automatically.
+    // null triggers retry on tab switch
     songRankingData.value = null
     selectedSongId.value = null
   } finally {
@@ -513,7 +506,6 @@ async function loadTableData(eid, hour, force = false, loadChart = true) {
     if (force) {
       eventParams.append('force', 'true');
     }
-    // 活动不存在（无效 ID / 已被删除）→ 跳转主题化 404 页面
     let eventRes
     try {
       eventRes = await api.get(`/api/events/${eid}?${eventParams.toString()}`)
@@ -532,7 +524,6 @@ async function loadTableData(eid, hour, force = false, loadChart = true) {
       selectedSongId.value = null
     }
 
-    // 未开始的活动：没有榜单/热力图/曲线数据，跳过后续请求（倒计时归零时再拉）
     if (isUpcoming.value) {
       rankingMode.value = 'pt'
       songRankingData.value = null
@@ -563,7 +554,6 @@ async function loadTableData(eid, hour, force = false, loadChart = true) {
 
     const topPlayersRes = await api.get(`/api/events/${eid}/top_players?${topPlayersParams.toString()}`)
 
-    // 用表格正在展示的玩家 uid 去取热力图，保证热力图与展示行、颜色归一化一致
     const displayedUids = (topPlayersRes.data || []).map(player => player.uid)
     if (displayedUids.length > 0) {
       await loadHeatmapData(eid, displayedUids)
@@ -597,8 +587,6 @@ async function loadTableData(eid, hour, force = false, loadChart = true) {
     countdown.value = REFRESH_INTERVAL_SECONDS;
   }
 
-  // Chart data loads after table is visible (slow, don't block UI)；
-  // 未开始的活动没有图表数据，跳过
   if (loadChart && !isUpcoming.value) {
     loadChartDataAsync(eid, '15m')
   }
@@ -629,7 +617,6 @@ watch(selectedEventId, (newId) => {
 })
 
 watch(() => route.params.eventId, (newId) => {
-  // 统一用字符串存 selectedEventId，与 EventSelector 选项值（后端 event_id 为字符串）严格匹配
   const newEventId = newId ? String(newId) : null;
   selectedEventId.value = newEventId;
   songRankingRequestId++;
@@ -643,7 +630,7 @@ watch(() => route.params.eventId, (newId) => {
   }
 }, { immediate: true });
 
-// 倒计时归零那一刻（活动刚开始）立即拉一次数据；切换活动时的加载由 route watcher 负责
+// fetch on start
 watch(isUpcoming, (up) => {
   if (up || !currentEvent.value) return
   const justStarted = nowTs.value - currentEvent.value.start_at < 5 * 60 * 1000
@@ -655,7 +642,7 @@ watch(isUpcoming, (up) => {
 function isEventEnded() {
   if (!currentEvent.value) return true
   const now = Date.now()
-  return now > currentEvent.value.end_at + 3600000 // ended >1 hour ago
+  return now > currentEvent.value.end_at + 3600000 // >1h past end_at
 }
 
 onMounted(async () => {
@@ -675,18 +662,15 @@ onMounted(async () => {
     }
   }
 
-  // Set up auto-refresh
   countdown.value = REFRESH_INTERVAL_SECONDS;
   refreshInterval.value = setInterval(() => {
-    nowTs.value = Date.now(); // 驱动「活动暂未开始」倒计时
+    nowTs.value = Date.now();
     if (isRefreshing.value) return;
-    // Pause refresh when tab is hidden
     if (document.hidden) return;
 
     if (countdown.value > 0) {
       countdown.value--;
     } else {
-      // 只有进行中的活动才自动刷新；未开始的靠倒计时归零触发，已结束的不再拉取
       if (!isEventEnded() && !isUpcoming.value) {
         loadTableData(selectedEventId.value, selectedHour.value, false, false);
       }
@@ -694,20 +678,17 @@ onMounted(async () => {
     }
   }, 1000);
 
-  // Use shorter interval when event is active (burst mode for the first 10s)
   if (!isEventEnded()) {
-    countdown.value = 10; // Initial quick refresh
+    countdown.value = 10;
   }
 })
 
 function onVisibilityChange() {
   if (!document.hidden && !isEventEnded() && countdown.value === REFRESH_INTERVAL_SECONDS) {
-    // Tab just became visible, quick table refresh
     countdown.value = 5;
   }
 }
 
-// Separate visibility listener - need to add/remove manually since we're in setup
 const visHandler = () => onVisibilityChange()
 document.addEventListener('visibilitychange', visHandler)
 
@@ -727,7 +708,6 @@ function eventTypeLabel(type) {
 
 <style>
 .event-title {
-  text-shadow: 0 0 1px rgba(0, 0, 0, 0.1);
   animation: titleFade 0.5s ease-in-out;
 }
 

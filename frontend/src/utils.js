@@ -1,4 +1,3 @@
-// frontend/src/utils.js
 import { dateLocaleTag } from './i18n.js';
 
 export function formatTs(ms, format = 'full') {
@@ -11,31 +10,38 @@ export function formatTs(ms, format = 'full') {
     return `${hours}:${minutes}`;
   }
 
-  // Default to full date-time string
   return date.toLocaleString(dateLocaleTag.value);
 }
 
-// 热力图配色：5 档低饱和莫兰迪雾霾蓝渐变，intensity 0→1（浅→深），温润护眼
+// Heatmap palette
+const HEAT_FG_LIGHT = '#1E293B';
+const HEAT_FG_DARK = '#E2E8F0';
+
+const HEAT_EMPTY_LIGHT = { bg: '#F1F5F9', fg: HEAT_FG_LIGHT };
+const HEAT_EMPTY_DARK = { bg: '#181D26', fg: HEAT_FG_DARK };
+
 const HEAT_STOPS_LIGHT = [
-  [0.0, 236, 240, 246], // #ECF0F6 极淡灰蓝
-  [0.2, 216, 224, 236], // #D8E0EC
-  [0.45, 174, 191, 214], // #AEBFD6
-  [0.7, 122, 148, 181], //  #7A94B5
-  [1.0, 77, 104, 140], //   #4D688C 柔和钢青蓝
+  [0.0, 220, 229, 242], // #DCE5F2
+  [0.35, 194, 209, 229], // #C2D1E5
+  [0.70, 163, 185, 214], // #A3B9D6
+  [1.0, 134, 163, 199], // #86A3C7
 ];
 
-// 深色模式：柔和石板灰蓝空格 + 低饱和雾蓝渐变，不刺眼
 const HEAT_STOPS_DARK = [
-  [0.0, 45, 51, 64],    // #2D3340 柔和低对比空格
-  [0.2, 56, 68, 89],    // #384459
-  [0.45, 73, 93, 124],  // #495D7C
-  [0.7, 96, 123, 161],  // #607BA1
-  [1.0, 126, 156, 196], // #7E9CC4 柔和雾霾蓝
+  [0.0, 35, 47, 66],    // #232F42
+  [0.35, 44, 63, 89],   // #2C3F59
+  [0.70, 53, 80, 115],  // #355073
+  [1.0, 64, 98, 142],   // #40628E
 ];
 
 export function heatColor(intensity, dark = false) {
+  if (!(intensity > 0)) {
+    return dark ? HEAT_EMPTY_DARK : HEAT_EMPTY_LIGHT;
+  }
   const stops = dark ? HEAT_STOPS_DARK : HEAT_STOPS_LIGHT;
-  const t = Math.max(0, Math.min(1, intensity));
+  const raw = Math.max(0, Math.min(1, intensity));
+  // remap (0, 1] -> [0.12, 1]
+  const t = 0.12 + 0.88 * raw;
   let i = 0;
   while (i < stops.length - 2 && t > stops[i + 1][0]) i++;
   const [t0, r0, g0, b0] = stops[i];
@@ -46,6 +52,6 @@ export function heatColor(intensity, dark = false) {
   const b = Math.round(b0 + (b1 - b0) * f);
   return {
     bg: `rgb(${r}, ${g}, ${b})`,
-    fg: intensity > 0.55 ? '#F5F7FC' : dark ? '#CBD2E1' : '#49454F',
+    fg: dark ? HEAT_FG_DARK : HEAT_FG_LIGHT,
   };
 }

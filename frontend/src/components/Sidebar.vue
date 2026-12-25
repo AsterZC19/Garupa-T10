@@ -1,14 +1,12 @@
 <template>
-  <!-- 导航抽屉 -->
   <aside
     class="md-sidebar-surface w-56 min-h-full fixed top-0 left-0 h-full z-40 border-r md-divider flex flex-col transform transition-transform duration-200 ease-out"
     :class="{ '-translate-x-full': !isOpen }"
   >
-    <!-- 抽屉头部：与顶栏等高，底部分隔线对齐 -->
     <div class="flex items-center px-4 h-14 border-b md-divider flex-shrink-0">
       <div class="leading-tight min-w-0">
-        <div class="font-semibold tracking-tight text-md-on-surface text-sm">Garupa T10</div>
-        <div class="text-[11px] text-md-on-surface-variant truncate">{{ t('app.title') }}</div>
+        <div class="font-semibold tracking-tight text-md-on-surface text-[0.9375rem]">Garupa T10</div>
+        <div class="text-xs text-md-on-surface-variant truncate">{{ t('app.title') }}</div>
       </div>
     </div>
 

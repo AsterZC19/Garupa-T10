@@ -1,6 +1,5 @@
 <template>
   <div class="p-4 sm:p-6 max-w-7xl mx-auto">
-    <!-- 顶部工具栏卡片：切换 + 月榜选择 + 刷新 -->
     <header class="md-elevated-card p-3 sm:px-4 sm:py-3 mb-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <ModeToggle model-value="monthly" @update:model-value="goEvent" class="order-1" />
@@ -16,16 +15,15 @@
       </div>
     </header>
 
-    <!-- 月榜信息卡：标题 + 进度条 + KPI 概览 -->
     <section v-if="currentMonthly" class="mb-4 transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
       <div class="md-elevated-card p-4 sm:p-5">
         <div class="flex flex-col-reverse md:flex-row items-center md:items-stretch justify-between gap-5">
           <div class="flex-grow flex flex-col text-center min-w-0">
             <div class="flex flex-col justify-center flex-1">
-              <h1 class="text-2xl font-bold mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-pink-400 hover:scale-105 transition-transform">
+              <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight mb-2 event-title bg-clip-text text-transparent bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500 dark:from-slate-100 dark:via-slate-200 dark:to-slate-400">
                 {{ currentMonthly.name || t('monthly.titleFallback') }}
               </h1>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-[13px] text-md-on-surface-variant justify-center tabular-nums">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] sm:text-[14px] text-md-on-surface-variant justify-center tabular-nums">
                 <span class="md-chip md-chip--primary">{{ t('monthly.chip') }}</span>
                 <span v-if="isUpcoming" class="md-chip md-chip--outlined">{{ t('common.upcomingChip') }}</span>
               </div>
@@ -36,9 +34,9 @@
           </div>
         </div>
 
-        <!-- 月榜进度条 -->
+        <!-- Progress -->
         <div v-if="monthlyProgress" class="mt-4 pt-3.5" style="border-top: 1px solid var(--md-sys-color-border-subtle);">
-          <div class="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2 text-[13px] mb-1.5 tabular-nums">
             <span class="font-medium text-md-on-surface">{{ monthlyProgress.percentLabel }}</span>
             <span class="text-md-on-surface-variant">{{ monthlyProgress.statusText }}</span>
           </div>
@@ -48,51 +46,51 @@
               :style="{ width: `${monthlyProgress.percent}%` }"
             />
           </div>
-          <div class="flex items-center justify-between gap-2 text-[11px] text-md-on-surface-variant mt-1.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2 text-[12.5px] text-md-on-surface-variant mt-1.5 tabular-nums">
             <span>{{ t('common.start') }}{{ formatTs(currentMonthly.start_at) }}</span>
             <span>{{ t('common.end') }}{{ formatTs(currentMonthly.end_at) }}</span>
           </div>
         </div>
 
-        <!-- 紧凑 KPI 概览条 -->
+        <!-- KPI -->
         <div
           v-if="!isUpcoming && kpiSummary"
           class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4 pt-3.5"
           style="border-top: 1px solid var(--md-sys-color-border-subtle);"
         >
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.first }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.first }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.firstPt }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.firstSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.cutoff }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.cutoff }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.cutoffPt }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.cutoffSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.fastest }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-increment tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.fastest }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-increment tabular-nums leading-tight truncate">
               {{ kpiSummary.fastestSpeed }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate" :title="kpiSummary.fastestSub">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate" :title="kpiSummary.fastestSub">
               {{ kpiSummary.fastestSub }}
             </div>
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.active }}</div>
-            <div class="text-base sm:text-lg font-semibold text-md-pt tabular-nums leading-tight truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant mb-0.5">{{ kpiLabels.active }}</div>
+            <div class="text-[17px] sm:text-xl font-bold text-md-pt tabular-nums leading-tight truncate">
               {{ kpiSummary.activeRatio }}
             </div>
-            <div class="text-[11px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
+            <div class="text-[12.5px] text-md-on-surface-variant tabular-nums mt-0.5 truncate">
               {{ kpiSummary.updatedShort }}
             </div>
           </div>
@@ -101,7 +99,7 @@
     </section>
 
     <main class="space-y-4">
-      <!-- T10 时速 + 热力图卡片 -->
+      <!-- Rankings -->
       <div v-if="!isUpcoming" class="md-elevated-card overflow-hidden transition-opacity duration-150" :class="{ 'opacity-60': isRefreshing }">
         <div
           class="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
@@ -110,14 +108,14 @@
           <h3 class="md-section-title">
             {{ t('monthly.t10SpeedTitle') }}
           </h3>
-          <span class="text-[11px] tabular-nums text-md-on-surface-variant whitespace-nowrap">
+          <span class="text-[12.5px] font-medium tabular-nums text-md-on-surface-variant whitespace-nowrap">
             {{ t('table.updatedAt', { time: tableUpdatedTime }) }}
           </span>
         </div>
         <TopPlayersTable :players="topPlayers" :heatmap-data="heatmapData" embedded />
       </div>
 
-      <!-- 月榜曲线卡片 -->
+      <!-- PT curve -->
       <div v-if="!isUpcoming" class="md-elevated-card overflow-hidden">
         <div
           class="flex items-center justify-between px-4 py-3"
@@ -128,22 +126,21 @@
           </h3>
         </div>
         <div class="p-3 sm:p-4">
-          <div v-if="isChartLoading" class="h-[680px] sm:h-[780px] md:h-[860px] flex items-center justify-center text-sm text-md-on-surface-variant">
+          <div v-if="isChartLoading" class="h-[680px] sm:h-[780px] md:h-[860px] flex items-center justify-center text-[15px] text-md-on-surface-variant">
             <span class="animate-pulse">{{ t('common.chartLoading') }}</span>
           </div>
           <ChartComponent v-else :series="chartSeries" :current-event="chartEvent" />
         </div>
       </div>
 
-      <!-- 未开始占位 -->
+      <!-- Upcoming -->
       <div v-if="isUpcoming" class="md-elevated-card px-6 py-12 text-center">
         <div class="text-lg font-semibold mb-1.5">{{ t('monthly.upcomingTitle') }}</div>
-        <div class="text-sm text-md-on-surface-variant mb-5">{{ t('monthly.upcomingSubtitle') }}</div>
+        <div class="text-[15px] text-md-on-surface-variant mb-5">{{ t('monthly.upcomingSubtitle') }}</div>
         <div class="text-4xl sm:text-5xl font-semibold tabular-nums tracking-tight text-md-primary">{{ countdownText }}</div>
       </div>
 
-      <!-- 页脚 -->
-      <footer class="pt-3 pb-1 text-center text-xs text-md-on-surface-variant">
+      <footer class="pt-3 pb-1 text-center text-[13px] text-md-on-surface-variant">
         {{ t('common.builtByPrefix') }}<span>Garupa T10</span>{{ t('common.builtBySuffix') }}
         <a href="https://github.com/AsterZC19/Garupa-T10" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-md-primary transition-colors">
           GitHub
@@ -180,7 +177,7 @@ const isInitialLoad = ref(true)
 
 const monthlyOptions = computed(() =>
   (monthlyList.value || []).map(m => ({
-    value: String(m.monthly_id),  // 与 selectedMonthlyId（字符串）严格匹配，和活动选择器一致
+    value: String(m.monthly_id),
     label: `${m.monthly_id} - ${m.name || ''} (${formatTs(m.start_at)})`,
   }))
 )
@@ -190,7 +187,6 @@ const isUpcoming = computed(() => {
   return nowTs.value < currentMonthly.value.start_at
 })
 
-// ChartComponent 需要 currentEvent 来设置时间轴范围/缩放边界
 const chartEvent = computed(() => {
   if (!currentMonthly.value) return null
   return {
@@ -467,7 +463,6 @@ async function loadMonthlyList() {
 }
 
 watch(selectedMonthlyId, (newId) => {
-  // 用路径导航（/monthly/{id}），确保路由参数更新触发加载
   if (newId && String(newId) !== String(route.params.monthlyId)) {
     router.push(`/monthly/${String(newId)}`)
   }
@@ -532,7 +527,6 @@ onUnmounted(() => {
 
 <style>
 .event-title {
-  text-shadow: 0 0 1px rgba(0, 0, 0, 0.1);
   animation: titleFade 0.5s ease-in-out;
 }
 

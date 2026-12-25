@@ -1,34 +1,29 @@
 <template>
-  <div class="relative inline-block" :style="{ width: size + 'px', height: size + 'px' }">
-    <!-- Card Image (Thumbnail) -->
+  <div class="relative inline-block bg-md-surface-high rounded-[10%]" :style="{ width: size + 'px', height: size + 'px' }">
     <img
       :src="cardImageUrl"
       class="absolute inset-0 w-full h-full object-cover rounded-[10%]"
       @error="handleError"
     />
     
-    <!-- Frame -->
     <img
       v-if="frameUrl"
       :src="frameUrl"
       class="absolute inset-0 w-full h-full pointer-events-none"
     />
 
-    <!-- Attribute Icon -->
     <img
       v-if="attributeIconUrl"
       :src="attributeIconUrl"
       class="absolute top-[2%] right-[2%] w-[25%] h-[25%] pointer-events-none"
     />
 
-    <!-- Band Icon -->
     <img
       v-if="bandIconUrl"
       :src="bandIconUrl"
       class="absolute top-[2%] left-[2%] w-[25%] h-[25%] pointer-events-none"
     />
 
-    <!-- Stars (Vertical on the left) -->
     <div class="absolute bottom-[5%] left-[5%] flex flex-col-reverse space-y-reverse space-y-[-0%] pointer-events-none">
       <img
         v-for="i in rarity"
@@ -38,7 +33,6 @@
       />
     </div>
 
-    <!-- Master Rank (Limit Break Rank) -->
     <div v-if="limitBreakRank > 0" class="absolute top-[28%] right-[2%] flex flex-col items-end pointer-events-none">
        <div class="relative flex items-center justify-center w-[25%] h-[25%]">
           <img src="https://bestdori.com/res/icon/master.svg" class="w-full h-full" />
@@ -46,10 +40,9 @@
        </div>
     </div>
 
-    <!-- Skill Level (Red Box) -->
     <div v-if="skillLevel" class="absolute top-[72%] right-[2%] flex flex-col items-end pointer-events-none">
-      <div class="bg-red-600 px-1 py-0.5 rounded-[3px] border border-white/90 shadow-sm flex items-center justify-center w-[50%] h-[50%]">
-        <span class="text-[10px] font-bold text-white tabular-nums leading-none">{{ skillLevel }}</span>
+      <div class="bg-slate-900/85 px-1 py-0.5 rounded-[3px] border border-white/40 shadow-sm flex items-center justify-center w-[50%] h-[50%]">
+        <span class="text-[10px] font-bold text-amber-300 tabular-nums leading-none">{{ skillLevel }}</span>
       </div>
     </div>
   </div>
@@ -82,7 +75,6 @@ const cardImageUrl = computed(() => {
   if (!props.resourceSetName || !props.ripId) {
      return `https://bestdori.com/res/card/icon/${props.cardId}${trainingString}.png`;
   }
-  // Use thumb URL as requested
   return `https://bestdori.com/assets/jp/thumb/chara/card00${props.ripId}_rip/${props.resourceSetName}${trainingString}.png`;
 });
 

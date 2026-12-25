@@ -36,8 +36,8 @@ const props = defineProps({
 const canvasRef = ref(null);
 let chart = null;
 
-const lightPalette = ['#0f766e', '#d64f7c', '#2563a6', '#c26d1f', '#526580', '#059669'];
-const darkPalette = ['#2dd4bf', '#f08cad', '#60a5fa', '#e5a35e', '#94a3b8', '#34d399'];
+const lightPalette = ['#0E7490', '#C83E6B', '#2563EB', '#C2410C', '#7C3AED', '#047857'];
+const darkPalette = ['#22D3EE', '#FB7185', '#60A5FA', '#FB923C', '#A78BFA', '#34D399'];
 
 const chartDateLocale = computed(() => {
   if (locale.value === 'ja') return ja;
@@ -51,13 +51,14 @@ function cssVar(name) {
 
 function buildChartDatasets() {
   const palette = isDark.value ? darkPalette : lightPalette;
+  const surfaceColor = cssVar('--md-sys-color-surface') || (isDark.value ? '#161a22' : '#ffffff');
   let mainIdx = 0;
   return props.datasets.map((ds) => {
     const isRef = Boolean(ds.isRef);
     const color = isRef
       ? (ds.refRole === 'top1'
-          ? (isDark.value ? '#e5b869' : '#c78a20')
-          : (cssVar('--chart-axis') || (isDark.value ? '#8a95a6' : '#6b7280')))
+          ? (isDark.value ? '#f59e0b' : '#b45309')
+          : (isDark.value ? '#94a3b8' : '#64748b'))
       : palette[(mainIdx++) % palette.length];
     return {
       label: ds.label,
@@ -68,7 +69,8 @@ function buildChartDatasets() {
       borderDash: isRef ? [4, 4] : [],
       pointRadius: (ds.points?.length || 0) <= 1 ? 3 : 0,
       pointHoverRadius: 4,
-      pointHoverBorderWidth: 1.5,
+      pointHoverBorderColor: surfaceColor,
+      pointHoverBorderWidth: 2,
       tension: 0.08,
     };
   });
@@ -83,11 +85,11 @@ function renderChart() {
   const built = buildChartDatasets();
   if (built.length === 0) return;
 
-  const gridColor = cssVar('--chart-grid') || cssVar('--md-sys-color-outline-variant') || '#e2e5ea';
-  const tickColor = cssVar('--chart-axis') || cssVar('--md-sys-color-on-surface-variant') || '#6b7280';
-  const labelColor = cssVar('--md-sys-color-on-surface') || '#111827';
-  const tooltipBg = cssVar('--chart-tooltip-bg') || cssVar('--md-sys-color-surface-container-lowest') || '#ffffff';
-  const tooltipBorder = cssVar('--chart-tooltip-border') || gridColor;
+  const gridColor = cssVar('--chart-grid') || (isDark.value ? 'rgba(226, 232, 240, 0.08)' : 'rgba(15, 23, 42, 0.07)');
+  const tickColor = cssVar('--chart-axis') || cssVar('--md-sys-color-on-surface-variant') || (isDark.value ? '#94a3b8' : '#5b6472');
+  const labelColor = cssVar('--md-sys-color-on-surface') || (isDark.value ? '#e5e7eb' : '#0f172a');
+  const tooltipBg = cssVar('--chart-tooltip-bg') || cssVar('--md-sys-color-surface-popover') || (isDark.value ? '#1f2532' : '#ffffff');
+  const tooltipBorder = cssVar('--chart-tooltip-border') || cssVar('--md-sys-color-outline-variant') || gridColor;
   const tooltipText = cssVar('--chart-tooltip-text') || labelColor;
   const tooltipOpts = {
     backgroundColor: tooltipBg,
@@ -100,8 +102,9 @@ function renderChart() {
     boxPadding: 5,
     boxWidth: 8,
     boxHeight: 8,
-    titleFont: { size: 11, weight: '600' },
-    bodyFont: { size: 11 },
+    multiKeyBackground: 'transparent',
+    titleFont: { size: 12.5, weight: '600' },
+    bodyFont: { size: 12.5 },
   };
 
   const isCompare = props.mode === 'compare';
@@ -113,7 +116,7 @@ function renderChart() {
         grid: { color: gridColor },
         ticks: {
           color: tickColor,
-          font: { size: 11 },
+          font: { size: 12 },
           stepSize: 24,
           callback: (val) => `${val}h`,
         },
@@ -121,7 +124,7 @@ function renderChart() {
           display: true,
           text: t('player.compareHoursLabel'),
           color: tickColor,
-          font: { size: 11, weight: '500' },
+          font: { size: 12, weight: '500' },
         },
       }
     : {
@@ -135,7 +138,7 @@ function renderChart() {
         },
         border: { color: gridColor },
         grid: { color: gridColor },
-        ticks: { color: tickColor, font: { size: 11 }, maxRotation: 0, autoSkipPadding: 14 },
+        ticks: { color: tickColor, font: { size: 12 }, maxRotation: 0, autoSkipPadding: 14 },
       };
 
   chart = new Chart(canvasRef.value.getContext('2d'), {
@@ -150,7 +153,15 @@ function renderChart() {
         legend: {
           position: 'top',
           align: 'start',
-          labels: { boxWidth: 14, boxHeight: 2, padding: 12, font: { size: 11 }, color: labelColor },
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            useBorderRadius: true,
+            borderRadius: 2,
+            padding: 12,
+            font: { size: 12 },
+            color: labelColor,
+          },
         },
         tooltip: {
           ...tooltipOpts,
@@ -175,7 +186,7 @@ function renderChart() {
           grid: { color: gridColor },
           ticks: {
             color: tickColor,
-            font: { size: 11 },
+            font: { size: 12 },
             callback: (val) => {
               if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
               if (val >= 1000) return `${Math.round(val / 1000)}K`;

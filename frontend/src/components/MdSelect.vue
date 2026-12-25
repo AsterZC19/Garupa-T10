@@ -1,6 +1,5 @@
 <template>
   <div ref="wrap" class="md-select-wrap relative">
-    <!-- 触发器 -->
     <button
       type="button"
       class="md-select-trigger"
@@ -22,7 +21,6 @@
       </svg>
     </button>
 
-    <!-- 下拉菜单 -->
     <transition name="md-pop">
       <div v-if="open" class="md-select-menu" role="listbox">
         <button
@@ -121,7 +119,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .md-select-trigger {
   width: 100%;
-  height: 2.25rem;
+  height: 2.375rem;
   padding: 0 0.7rem 0 0.85rem;
   display: flex;
   align-items: center;
@@ -131,13 +129,13 @@ onBeforeUnmount(() => {
   color: var(--md-sys-color-on-surface);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--radius-control);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: left;
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 .md-select-trigger:hover {
   border-color: var(--md-sys-color-outline);
-  background-color: var(--md-sys-color-surface-container-low);
+  background-color: var(--md-sys-color-surface-container-high);
 }
 .md-select-trigger.is-open {
   border-color: var(--md-sys-color-primary);
@@ -156,7 +154,7 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 50;
-  background-color: var(--md-sys-color-surface-container-lowest);
+  background-color: var(--md-sys-color-surface-popover);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--radius-control);
   box-shadow: var(--md-elevation-2);
@@ -164,16 +162,19 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   padding: 4px;
 }
+:global(html.dark) .md-select-menu {
+  border-color: var(--md-sys-color-outline);
+}
 
 .md-select-item {
   width: 100%;
-  padding: 0.45rem 0.65rem;
+  padding: 0.5rem 0.65rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  border-radius: 6px;
-  font-size: 0.8125rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
   color: var(--md-sys-color-on-surface);
   text-align: left;
   transition: background-color 0.12s ease;
@@ -194,7 +195,6 @@ onBeforeUnmount(() => {
   height: 14px;
 }
 
-/* 弹出动画 */
 .md-pop-enter-active,
 .md-pop-leave-active {
   transition: opacity 0.12s ease, transform 0.12s ease;

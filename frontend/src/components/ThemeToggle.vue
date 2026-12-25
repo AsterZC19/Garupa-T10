@@ -4,9 +4,8 @@
     @click="toggleTheme"
     :title="buttonTitle"
     :aria-label="buttonTitle"
-    class="md-icon-button focus:outline-none"
+    class="md-icon-button hover:text-md-primary"
   >
-    <!-- 日间模式图标（太阳） -->
     <svg
       v-if="!isDark"
       xmlns="http://www.w3.org/2000/svg"
@@ -24,7 +23,6 @@
       />
     </svg>
 
-    <!-- 夜间模式图标（月亮） -->
     <svg
       v-else
       xmlns="http://www.w3.org/2000/svg"

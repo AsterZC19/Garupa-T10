@@ -1,5 +1,4 @@
 <template>
-  <!-- 活动榜 / 月榜 切换（复用全局 .md-segmented 样式） -->
   <div class="md-segmented" role="tablist">
     <button
       v-for="opt in options"

@@ -1,10 +1,10 @@
 <template>
   <div>
-    <!-- 肝榜 T10 记录 -->
+    <!-- Event T10 -->
     <div>
       <div class="flex items-baseline gap-2 mb-3.5">
         <h3 class="md-section-title">{{ t('player.t10Records') }}</h3>
-        <span v-if="records.length > 0" class="text-xs font-normal text-md-on-surface-variant tabular-nums">
+        <span v-if="records.length > 0" class="text-[13px] font-normal text-md-on-surface-variant tabular-nums">
           {{ records.length }}
         </span>
       </div>
@@ -16,7 +16,7 @@
           :to="'/' + degree.event_id"
           class="group py-2 px-1.5 rounded-control hover:bg-md-surface-high transition-colors flex flex-col items-center gap-1.5 min-w-0"
         >
-          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[11px] tabular-nums leading-none">
+          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[12.5px] tabular-nums leading-none">
             <span class="font-medium text-md-on-surface-variant group-hover:text-md-primary truncate transition-colors">
               {{ t('player.eventNum', { id: degree.event_id }) }}
             </span>
@@ -36,15 +36,15 @@
       </div>
 
       <div v-else class="py-3">
-        <p class="text-md-on-surface-variant text-xs">{{ t('player.noT10Records') }}</p>
+        <p class="text-md-on-surface-variant text-[13px]">{{ t('player.noT10Records') }}</p>
       </div>
     </div>
 
-    <!-- 歌榜 T10 记录 -->
+    <!-- Song T10 -->
     <div class="mt-6 pt-5 border-t border-[var(--md-sys-color-border-subtle)]">
       <div class="flex items-baseline gap-2 mb-3.5">
         <h3 class="md-section-title">{{ t('player.songRankingRecords') }}</h3>
-        <span v-if="songRecords.length > 0" class="text-xs font-normal text-md-on-surface-variant tabular-nums">
+        <span v-if="songRecords.length > 0" class="text-[13px] font-normal text-md-on-surface-variant tabular-nums">
           {{ songRecords.length }}
         </span>
       </div>
@@ -56,7 +56,7 @@
           :to="'/' + rec.event_id"
           class="group py-2 px-1.5 rounded-control hover:bg-md-surface-high transition-colors flex flex-col items-center gap-1 min-w-0"
         >
-          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[11px] tabular-nums leading-none">
+          <div class="w-full flex items-baseline justify-between gap-1 px-0.5 text-[12.5px] tabular-nums leading-none">
             <span class="font-medium text-md-on-surface-variant group-hover:text-md-primary truncate transition-colors">
               {{ t('player.eventNum', { id: rec.event_id }) }}
             </span>
@@ -66,13 +66,13 @@
           </div>
 
           <p
-            class="w-full text-[11px] font-medium text-md-on-surface truncate px-0.5 text-center leading-tight"
+            class="w-full text-[12.5px] font-medium text-md-on-surface truncate px-0.5 text-center leading-tight"
             :title="songTitle(rec)"
           >
             {{ songTitle(rec) }}
           </p>
 
-          <p v-if="typeof rec.score === 'number'" class="text-[11px] text-md-pt font-semibold tabular-nums leading-none">
+          <p v-if="typeof rec.score === 'number'" class="text-[12.5px] text-md-pt font-semibold tabular-nums leading-none">
             {{ rec.score.toLocaleString() }}
           </p>
 
@@ -90,7 +90,7 @@
       </div>
 
       <div v-else class="py-3">
-        <p class="text-md-on-surface-variant text-xs">{{ t('player.noSongT10Records') }}</p>
+        <p class="text-md-on-surface-variant text-[13px]">{{ t('player.noSongT10Records') }}</p>
       </div>
     </div>
   </div>

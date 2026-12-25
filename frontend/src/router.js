@@ -14,13 +14,13 @@ const routes = [
     path: '/:eventId(\\d+)',
     name: 'Event',
     component: EventView,
-    props: true, // 让 eventId 直接作为 props 传入组件
+    props: true,
   },
   {
     path: '/monthly/:monthlyId(\\d+)?',
     name: 'Monthly',
     component: MonthlyView,
-    props: true, // monthlyId 直接作为 props（可选）
+    props: true,
   },
   {
     path: '/player',
@@ -31,7 +31,7 @@ const routes = [
     path: '/player/:uid',
     name: 'PlayerDetail',
     component: PlayerSearchView,
-    props: true, // uid 直接作为 props
+    props: true,
   },
   {
     path: '/page/404',
@@ -39,7 +39,7 @@ const routes = [
     component: NotFoundView,
   },
   {
-    path: '/:catchAll(.*)', // 未匹配路径（含无效活动 ID）→ 主题化 404 页面
+    path: '/:catchAll(.*)',
     redirect: { name: 'NotFound' },
   },
 ];

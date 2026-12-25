@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col w-full h-[680px] sm:h-[780px] md:h-[860px]">
     <div class="flex justify-end gap-1.5 mb-2 flex-shrink-0">
-      <button type="button" @click="hideAll" class="md-outlined-button !h-7 !px-2.5 !text-xs">{{ t('chart.hideAll') }}</button>
-      <button type="button" @click="showAll" class="md-outlined-button !h-7 !px-2.5 !text-xs">{{ t('chart.showAll') }}</button>
+      <button type="button" @click="hideAll" class="md-outlined-button !h-7 !px-2.5 !text-[12.5px]">{{ t('chart.hideAll') }}</button>
+      <button type="button" @click="showAll" class="md-outlined-button !h-7 !px-2.5 !text-[12.5px]">{{ t('chart.showAll') }}</button>
     </div>
     <div class="relative flex-1 min-h-0 w-full">
       <canvas ref="canvasRef" class="w-full h-full block"></canvas>
@@ -64,9 +64,36 @@ const canvasRef = ref(null)
 const controlsRef = ref(null)
 let chart = null
 let lastEventId = null
+let activeDatasetIndex = null
 const MAX_POINTS_PER_DATASET = 500
 
-// MD3 主题变量读取（深色/亮色随 prefers-color-scheme 切换）
+function withAlpha(hex, alphaHex) {
+  if (typeof hex !== 'string' || !hex.startsWith('#') || hex.length !== 7) return hex
+  return `${hex}${alphaHex}`
+}
+
+function applyDatasetHighlight(chartInstance, focusedIndex) {
+  if (!chartInstance) return
+  chartInstance.data.datasets.forEach((ds, idx) => {
+    const base = ds._baseColor
+    if (!base) return
+    if (focusedIndex === null || focusedIndex === undefined) {
+      ds.borderColor = base
+      ds.backgroundColor = base
+      ds.borderWidth = 1.75
+    } else if (idx === focusedIndex) {
+      ds.borderColor = base
+      ds.backgroundColor = base
+      ds.borderWidth = 2.6
+    } else {
+      ds.borderColor = withAlpha(base, '33')
+      ds.backgroundColor = withAlpha(base, '33')
+      ds.borderWidth = 1.25
+    }
+  })
+  chartInstance.update('none')
+}
+
 function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || null
 }
@@ -105,52 +132,52 @@ function panChart(x, y) {
   chart.pan({ x, y }, undefined, 'default');
 }
 
-// 克制、高区分度的 20 色日间数据可视化调色板
+// Light palette (20)
 const lightColorPalette = [
-  '#0f766e', // Teal
-  '#d14975', // Rose
-  '#2563a6', // Cerulean
-  '#c47a1b', // Amber Ochre
-  '#6e54b5', // Slate Violet
-  '#1b8ca8', // Teal Cyan
-  '#b84239', // Brick Red
-  '#56791e', // Moss
-  '#3f51b5', // Indigo
-  '#a64d8f', // Plum
-  '#457b9d', // Steel Blue
-  '#cc6b49', // Terracotta
-  '#2e7d8a', // Deep Cyan
-  '#8c6239', // Bronze
-  '#5b6778', // Cool Slate
-  '#ad3f6a', // Berry
-  '#3a7d44', // Forest
-  '#7e57c2', // Muted Purple
-  '#1976a3', // Ocean
-  '#b85d19'  // Burnt Sienna
+  '#0E7490', // T1
+  '#E11D48', // T2
+  '#1D4ED8', // T3
+  '#B46904', // T4
+  '#4C1D95', // T5
+  '#059669', // T6
+  '#991B1B', // T7
+  '#365314', // T8
+  '#A21CAF', // T9
+  '#1E293B', // T10
+  '#0284C7',
+  '#DB2777',
+  '#0F766E',
+  '#B45309',
+  '#4338CA',
+  '#15803D',
+  '#EA580C',
+  '#578B0B',
+  '#6D28D9',
+  '#713F12'
 ];
 
-// 夜间模式高可读柔和调色板（避免过暗或荧光刺眼）
+// Dark palette (20)
 const darkColorPalette = [
-  '#2dd4bf', // Soft Teal
-  '#e87ba0', // Soft Rose
-  '#6aa7eb', // Soft Cerulean
-  '#e5a54b', // Soft Amber
-  '#a08be3', // Soft Violet
-  '#4ebbd6', // Soft Cyan
-  '#e07a72', // Soft Coral Red
-  '#90b857', // Soft Moss
-  '#8095eb', // Soft Indigo
-  '#cf82bd', // Soft Plum
-  '#78abc9', // Soft Steel
-  '#e39476', // Soft Terracotta
-  '#64b3bf', // Soft Teal
-  '#bf9971', // Soft Bronze
-  '#9aa6b8', // Soft Slate
-  '#d9799f', // Soft Berry
-  '#6cb878', // Soft Forest
-  '#b393eb', // Soft Purple
-  '#5aa8d4', // Soft Ocean
-  '#e08e55'  // Soft Sienna
+  '#22D3EE', // T1
+  '#FB7185', // T2
+  '#60A5FA', // T3
+  '#FDE047', // T4
+  '#E879F9', // T5
+  '#34D399', // T6
+  '#FB923C', // T7
+  '#65A30D', // T8
+  '#E2E8F0', // T9
+  '#C49A6C', // T10
+  '#67E8F9',
+  '#F472B6',
+  '#818CF8',
+  '#FBBF24',
+  '#D8B4FE',
+  '#4ADE80',
+  '#FB567A',
+  '#2DD4BF',
+  '#A78BFA',
+  '#FCA5A5'
 ];
 
 function formatCompactAxis(value) {
@@ -183,10 +210,24 @@ function downsamplePoints(points, maxPoints) {
   return result
 }
 
+function seriesSortScore(userSeries) {
+  const pts = userSeries?.points || []
+  if (!pts.length) return 0
+  const lastPt = pts[pts.length - 1]?.pt
+  if (typeof lastPt === 'number' && Number.isFinite(lastPt)) return lastPt
+  return pts.reduce((max, p) => (typeof p?.pt === 'number' && p.pt > max ? p.pt : max), 0)
+}
+
 function buildDatasets(series, event) {
   if (!series) return []
   const palette = isDark.value ? darkColorPalette : lightColorPalette
-  return Object.keys(series).map((uid, index) => {
+  const surfaceColor = cssVar('--md-sys-color-surface') || (isDark.value ? '#161a22' : '#ffffff')
+  // sort desc by latest/max PT
+  const orderedUids = Object.keys(series).sort((a, b) => {
+    const diff = seriesSortScore(series[b]) - seriesSortScore(series[a])
+    return diff !== 0 ? diff : String(a).localeCompare(String(b))
+  })
+  return orderedUids.map((uid, index) => {
     const userSeries = series[uid]
     const color = palette[index % palette.length]
     const rawPoints = userSeries.points || []
@@ -197,10 +238,12 @@ function buildDatasets(series, event) {
       tension: 0.12,
       pointRadius: 0,
       pointHoverRadius: 4,
-      pointHoverBorderWidth: 1.5,
+      pointHoverBorderColor: surfaceColor,
+      pointHoverBorderWidth: 2,
       borderWidth: 1.75,
       borderColor: color,
-      backgroundColor: color
+      backgroundColor: color,
+      _baseColor: color
     }
   })
 }
@@ -212,23 +255,24 @@ const draw = () => {
   const eventChanged = currentEventId !== lastEventId
   const datasets = buildDatasets(props.series, props.currentEvent)
 
-  const gridColor = cssVar('--chart-grid') || cssVar('--md-sys-color-outline-variant') || '#e8ebf0'
-  const tickColor = cssVar('--chart-axis') || cssVar('--md-sys-color-on-surface-variant') || '#6b7280'
-  const labelColor = cssVar('--md-sys-color-on-surface') || '#111827'
+  const gridColor = cssVar('--chart-grid') || (isDark.value ? 'rgba(226, 232, 240, 0.08)' : 'rgba(15, 23, 42, 0.07)')
+  const tickColor = cssVar('--chart-axis') || cssVar('--md-sys-color-on-surface-variant') || (isDark.value ? '#94a3b8' : '#5b6472')
+  const labelColor = cssVar('--md-sys-color-on-surface') || (isDark.value ? '#e5e7eb' : '#0f172a')
   const tooltipText = cssVar('--chart-tooltip-text') || labelColor
   const tooltipOpts = {
-    backgroundColor: cssVar('--chart-tooltip-bg') || cssVar('--md-sys-color-surface') || '#ffffff',
+    backgroundColor: cssVar('--chart-tooltip-bg') || cssVar('--md-sys-color-surface-popover') || (isDark.value ? '#1f2532' : '#ffffff'),
     titleColor: tooltipText,
     bodyColor: tooltipText,
-    borderColor: cssVar('--chart-tooltip-border') || cssVar('--md-sys-color-outline-variant') || '#d6dae2',
+    borderColor: cssVar('--chart-tooltip-border') || cssVar('--md-sys-color-outline-variant') || (isDark.value ? '#252b37' : '#e2e8f0'),
     borderWidth: 1,
     padding: { x: 10, y: 8 },
     cornerRadius: 6,
     boxPadding: 5,
     caretSize: 5,
     displayColors: true,
-    titleFont: { size: 12, weight: '600' },
-    bodyFont: { size: 12 },
+    multiKeyBackground: 'transparent',
+    titleFont: { size: 13, weight: '600' },
+    bodyFont: { size: 13 },
     callbacks: {
       label(ctx) {
         const name = ctx.dataset?.label || ''
@@ -239,7 +283,8 @@ const draw = () => {
   }
 
   if (chart && !eventChanged) {
-    // Same event, just update data in place
+    // update in place
+    activeDatasetIndex = null
     chart.data.datasets = datasets
     chart.options.scales.x.grid.color = gridColor
     chart.options.scales.y.grid.color = gridColor
@@ -252,13 +297,13 @@ const draw = () => {
     return
   }
 
-  // Event changed or first render: full recreate needed
+  // recreate on event change
   if (chart) {
     chart.destroy()
     chart = null
   }
+  activeDatasetIndex = null
 
-  // Don't create chart until we have actual data
   if (datasets.length === 0) return
 
   chart = new Chart(canvasRef.value.getContext('2d'), {
@@ -267,22 +312,41 @@ const draw = () => {
     options: {
       maintainAspectRatio: false,
       responsive: true,
-      animation: false,  // Disable animations for performance
+      animation: false,
       interaction: {
         mode: 'nearest',
         intersect: false
+      },
+      onHover(_event, elements, chartInstance) {
+        const nextIdx = elements.length > 0 ? elements[0].datasetIndex : null
+        if (nextIdx !== activeDatasetIndex) {
+          activeDatasetIndex = nextIdx
+          applyDatasetHighlight(chartInstance, activeDatasetIndex)
+        }
       },
       plugins: {
         legend: {
           position: 'top',
           fullSize: true,
+          onHover(_event, legendItem, legend) {
+            if (activeDatasetIndex !== legendItem.datasetIndex) {
+              activeDatasetIndex = legendItem.datasetIndex
+              applyDatasetHighlight(legend.chart, activeDatasetIndex)
+            }
+          },
+          onLeave(_event, _legendItem, legend) {
+            if (activeDatasetIndex !== null) {
+              activeDatasetIndex = null
+              applyDatasetHighlight(legend.chart, null)
+            }
+          },
           labels: {
             boxWidth: 10,
             boxHeight: 10,
             usePointStyle: true,
             pointStyle: 'rectRounded',
             padding: 12,
-            font: { size: 11.5 },
+            font: { size: 12.5 },
             color: labelColor
           }
         },
@@ -316,7 +380,7 @@ const draw = () => {
           max: props.currentEvent.end_at,
           border: { display: false },
           grid: { color: gridColor, tickLength: 0 },
-          ticks: { color: tickColor, padding: 6, font: { size: 11 } },
+          ticks: { color: tickColor, padding: 6, font: { size: 12 } },
           adapters: {
             date: {
               locale: chartDateLocale.value
@@ -337,7 +401,7 @@ const draw = () => {
           ticks: {
             color: tickColor,
             padding: 8,
-            font: { size: 11 },
+            font: { size: 12 },
             callback: formatCompactAxis
           }
         }
@@ -352,22 +416,31 @@ const draw = () => {
   chart.options.plugins.zoom.limits.y.max = calculatedMaxY
   chart.update('none')
 
-  // Position controls inside the chart area
   if (controlsRef.value && chart.chartArea) {
     controlsRef.value.style.left = `${chart.chartArea.left + 8}px`
     controlsRef.value.style.top = `${chart.chartArea.top + 8}px`
   }
 }
 
-onMounted(draw)
+function handleCanvasLeave() {
+  if (chart && activeDatasetIndex !== null) {
+    activeDatasetIndex = null
+    applyDatasetHighlight(chart, null)
+  }
+}
+
+onMounted(() => {
+  draw()
+  canvasRef.value?.addEventListener('mouseleave', handleCanvasLeave)
+})
 
 onBeforeUnmount(() => {
+  canvasRef.value?.removeEventListener('mouseleave', handleCanvasLeave)
   if (chart) {
     chart.destroy()
   }
 })
 
-// Shallow watch - only triggers when object references, theme, or locale changes
 watch([() => props.series, () => props.currentEvent, isDark, locale], draw, { flush: 'post' })
 </script>
 
@@ -380,14 +453,16 @@ watch([() => props.series, () => props.currentEvent, isDark, locale], draw, { fl
   justify-content: center;
   border-radius: 6px;
   color: var(--md-sys-color-on-surface-variant);
-  background-color: var(--md-sys-color-surface-container-lowest);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  box-shadow: var(--md-elevation-1);
+  background-color: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--md-sys-color-outline);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .chart-ctrl-btn:hover {
   color: var(--md-sys-color-on-surface);
   background-color: var(--md-sys-color-surface-container-high);
-  border-color: var(--md-sys-color-outline);
+  border-color: var(--md-sys-color-primary);
 }
 </style>

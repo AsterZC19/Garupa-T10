@@ -28,7 +28,7 @@
 import { defineProps, computed } from 'vue';
 
 const props = defineProps({
-  // Old mode props
+  // legacy mode
   degreeId: {
     type: Number,
     required: false
@@ -37,7 +37,7 @@ const props = defineProps({
     type: Object,
     required: false
   },
-  // New mode props for event degrees
+  // event degree mode
   rank: {
     type: Number,
     required: false
@@ -73,7 +73,6 @@ const innerStyle = computed(() => ({
   transform: `scale(${scaleValue.value})`
 }));
 
-// Helper to determine the rank suffix for URL construction
 const getRankSuffix = (rank) => {
   if (rank === 1 || rank === 2 || rank === 3) {
     return rank.toString();
@@ -90,12 +89,12 @@ const baseImageUrl = computed(() => {
   if (isNewMode.value) {
     return `${Bestdoriurl}/assets/jp/thumb/degree_rip/degree_event${props.event_id}_point.png`;
   }
-  // --- Old Mode Logic ---
+  // legacy mode
   if (props.degreeId && props.allDegreesData) {
     const degreeData = props.allDegreesData[props.degreeId.toString()];
     if (!degreeData || !degreeData.baseImageName) return null;
     const baseName = degreeData.baseImageName[0];
-    if (baseName.startsWith("ani_")) return null; // Animation not supported
+    if (baseName.startsWith("ani_")) return null;
     return `${Bestdoriurl}/assets/jp/thumb/degree_rip/${baseName}.png`;
   }
   return null;
@@ -107,7 +106,7 @@ const frameImageUrl = computed(() => {
     if (!rankSuffix) return null;
     return `${Bestdoriurl}/assets/jp/thumb/degree_rip/event_point_${rankSuffix}.png`;
   }
-  // --- Old Mode Logic ---
+  // legacy mode
   if (props.degreeId && props.allDegreesData) {
     const degreeData = props.allDegreesData[props.degreeId.toString()];
     if (!degreeData || !degreeData.degreeType || !degreeData.rank) return null;
@@ -126,7 +125,7 @@ const iconImageUrl = computed(() => {
     if (!rankSuffix) return null;
     return `${Bestdoriurl}/assets/jp/thumb/degree_rip/event_point_icon_${rankSuffix}.png`;
   }
-  // --- Old Mode Logic ---
+  // legacy mode
   if (props.degreeId && props.allDegreesData) {
     const degreeData = props.allDegreesData[props.degreeId.toString()];
     if (!degreeData || !degreeData.iconImageName || !degreeData.rank) return null;
@@ -144,7 +143,5 @@ const iconImageUrl = computed(() => {
 
 <style scoped>
 .degree-container {
-  /* You might need to adjust width/height based on actual degree image sizes */
-  /* The example code used 230x50 for the canvas */
 }
 </style>

@@ -39,7 +39,7 @@ function applyThemeToDom(dark) {
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]')
   if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', dark ? '#0f1115' : '#f9fafb')
+    metaThemeColor.setAttribute('content', dark ? '#161a22' : '#ffffff')
   }
 }
 
@@ -60,7 +60,6 @@ export function setThemeMode(mode) {
 if (darkMedia) {
   const onSystemChange = (e) => {
     systemDark.value = e.matches
-    // 系统日夜环境本身发生变化时，自动同步跟随系统
     setThemeMode('system')
   }
   if (darkMedia.addEventListener) {
@@ -76,7 +75,6 @@ watchEffect(() => {
 
 export function toggleTheme() {
   const nextDark = !isDark.value
-  // 若手动切换后的状态与系统当前状态一致，则自动归回 'system' 模式
   if (nextDark === systemDark.value) {
     setThemeMode('system')
   } else {

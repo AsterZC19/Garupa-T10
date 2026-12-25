@@ -1,7 +1,7 @@
 <template>
   <div class="p-4 sm:p-6 max-w-2xl mx-auto mt-6">
     <div class="md-elevated-card px-8 py-12 sm:py-16 text-center">
-      <div class="text-6xl sm:text-7xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-sky-400 to-pink-400">
+      <div class="text-6xl sm:text-7xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-slate-800 via-slate-600 to-slate-500 dark:from-slate-100 dark:via-slate-300 dark:to-slate-400">
         404
       </div>
       <h1 class="text-lg font-semibold text-md-on-surface mb-1.5">{{ t('notFound.title') }}</h1>

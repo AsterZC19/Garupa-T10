@@ -2,133 +2,207 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================================
-   Garupa T10 Design System — Inspired by Haruki Toolbox
-   - 日间：轻盈 #f9fafb 画布 + #ffffff 纯白卡片/顶栏 + #fafafa 侧栏 + #e5e7eb 1px 细边（无卡片投影）
-   - 夜间：中性深底 #0f1115 + #161920 卡片/顶栏 + #12151b 侧栏 + #242933 1px 细边
-   - 主色：清透青绿 / 翡翠薄荷（#0f766e / #14b8a6），替代泛滥的 SaaS 蓝
-   - 数据层级：主分数使用高对比深墨色（#111827 / #f3f4f6），正增长/时速使用清新翡翠绿
-   - 纯白无底色表头 + 极轻底边线
-   - 名次统一为干净的 tabular-nums 文本（无 1/2/3 金银铜高亮徽章）
-   - 活动标题彩色渐变（sky-400 -> pink-400）保持 100% 原样，不在此覆盖。
-   ========================================================================== */
 :root,
 :root[data-theme="light"],
 html.light {
   color-scheme: light;
 
-  /* 清透青绿主色 */
-  --md-sys-color-primary: #0f766e;
-  --md-sys-color-primary-hover: #0d9488;
+  /* Light tokens */
+  --md-sys-color-primary: #3b5270;
+  --md-sys-color-primary-hover: #2b3d54;
+  --md-sys-color-primary-active: #1e2b3c;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #e6f7f5;
-  --md-sys-color-on-primary-container: #0f766e;
-  --md-sys-color-secondary: #4b5563;
+  --md-sys-color-primary-container: #e9eef5;
+  --md-sys-color-on-primary-container: #243447;
+  --md-sys-color-secondary: #475569;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #f3f4f6;
-  --md-sys-color-on-secondary-container: #1f2937;
+  --md-sys-color-secondary-container: #eef1f6;
+  --md-sys-color-on-secondary-container: #1e293b;
   --md-sys-color-error: #dc2626;
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #fef2f2;
   --md-sys-color-on-error-container: #991b1b;
 
-  /* 轻盈白净表面层级 + 1px 细边框 */
+  /* Surfaces */
   --md-sys-color-surface: #ffffff;
-  --md-sys-color-sidebar: #fafafa;
-  --md-sys-color-on-surface: #111827;
-  --md-sys-color-on-surface-variant: #6b7280;
-  --md-sys-color-outline: #d1d5db;
-  --md-sys-color-outline-variant: #e5e7eb;
-  --md-sys-color-border-subtle: #f0f2f5;
+  --md-sys-color-sidebar: #f8fafc;
+  --md-sys-color-surface-popover: #ffffff;
+  --md-sys-color-on-surface: #0f172a;
+  --md-sys-color-on-surface-variant: #5b6472;
+  --md-sys-color-placeholder: #647080;
+  --md-sys-color-outline: #cbd5e1;
+  --md-sys-color-outline-variant: #e2e8f0;
+  --md-sys-color-border-subtle: #edf1f6;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #fafafa;
-  --md-sys-color-surface-container: #f9fafb;
-  --md-sys-color-surface-container-high: #f3f4f6;
-  --md-sys-color-surface-container-highest: #e5e7eb;
-  --md-sys-color-surface-tint: #0f766e;
-  --md-sys-color-inverse-surface: #111827;
-  --md-sys-color-on-inverse-surface: #f9fafb;
-  --md-sys-color-inverse-primary: #2dd4bf;
+  --md-sys-color-surface-container-low: #f8fafc;
+  --md-sys-color-surface-container: #f3f5f8;
+  --md-sys-color-surface-container-high: #eef1f6;
+  --md-sys-color-surface-container-highest: #e5e9f0;
+  --md-sys-color-surface-tint: #3b5270;
+  --md-sys-color-inverse-surface: #0f172a;
+  --md-sys-color-on-inverse-surface: #f8fafc;
+  --md-sys-color-inverse-primary: #93a8c7;
 
-  /* 数据语义色（主分数回归高对比深墨色） */
-  --md-sys-color-increment: #059669;
+  /* Semantic */
+  --md-sys-color-increment: #047857;
   --md-sys-color-decrement: #dc2626;
-  --md-sys-color-pt: #111827;
-  --md-sys-color-title: #4b5563;
+  --md-sys-color-pt: #0f172a;
+  --md-sys-color-title: #475569;
 
-  /* 图表令牌 */
-  --chart-grid: #eff1f4;
-  --chart-axis: #8c95a3;
+  /* RGB channels */
+  --md-rgb-primary: 59 82 112;
+  --md-rgb-primary-hover: 43 61 84;
+  --md-rgb-primary-active: 30 43 60;
+  --md-rgb-on-primary: 255 255 255;
+  --md-rgb-primary-container: 233 238 245;
+  --md-rgb-on-primary-container: 36 52 71;
+  --md-rgb-secondary: 71 85 105;
+  --md-rgb-on-secondary: 255 255 255;
+  --md-rgb-secondary-container: 238 241 246;
+  --md-rgb-on-secondary-container: 30 41 59;
+  --md-rgb-error: 220 38 38;
+  --md-rgb-on-error: 255 255 255;
+  --md-rgb-error-container: 254 242 242;
+  --md-rgb-on-error-container: 153 27 27;
+  --md-rgb-surface: 255 255 255;
+  --md-rgb-sidebar: 248 250 252;
+  --md-rgb-surface-popover: 255 255 255;
+  --md-rgb-on-surface: 15 23 42;
+  --md-rgb-on-surface-variant: 91 100 114;
+  --md-rgb-placeholder: 100 112 128;
+  --md-rgb-outline: 203 213 225;
+  --md-rgb-outline-variant: 226 232 240;
+  --md-rgb-border-subtle: 237 241 246;
+  --md-rgb-surface-lowest: 255 255 255;
+  --md-rgb-surface-low: 248 250 252;
+  --md-rgb-surface-container: 243 245 248;
+  --md-rgb-surface-high: 238 241 246;
+  --md-rgb-surface-highest: 229 233 240;
+  --md-rgb-increment: 4 120 87;
+  --md-rgb-decrement: 220 38 38;
+  --md-rgb-pt: 15 23 42;
+  --md-rgb-title: 71 85 105;
+  --md-rgb-chart-axis: 91 100 114;
+
+  /* Chart */
+  --chart-grid: rgba(15, 23, 42, 0.07);
+  --chart-axis: #5b6472;
   --chart-tooltip-bg: rgba(255, 255, 255, 0.98);
-  --chart-tooltip-border: #e5e7eb;
-  --chart-tooltip-text: #111827;
+  --chart-tooltip-border: #e2e8f0;
+  --chart-tooltip-text: #0f172a;
 
-  /* 舒适平衡圆角 & 零卡片投影 */
+  /* Radii & elevation */
   --radius-card: 12px;
   --radius-control: 8px;
   --radius-sm: 6px;
-  --md-elevation-1: none;
-  --md-elevation-2: 0 8px 24px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.04);
+  --md-elevation-1: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --md-elevation-2: 0 10px 26px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --md-segmented-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 :root[data-theme="dark"],
 html.dark {
   color-scheme: dark;
 
-  --md-sys-color-primary: #14b8a6;
-  --md-sys-color-primary-hover: #2dd4bf;
-  --md-sys-color-on-primary: #062420;
-  --md-sys-color-primary-container: rgba(45, 212, 191, 0.12);
-  --md-sys-color-on-primary-container: #5eead4;
-  --md-sys-color-secondary: #9ca3af;
-  --md-sys-color-on-secondary: #111318;
-  --md-sys-color-secondary-container: #1f242e;
+  /* Dark tokens */
+
+  --md-sys-color-primary: #93a8c7;
+  --md-sys-color-primary-hover: #b0c2dc;
+  --md-sys-color-primary-active: #7a91b3;
+  --md-sys-color-on-primary: #0f141c;
+  --md-sys-color-primary-container: #222b38;
+  --md-sys-color-on-primary-container: #d5e0f0;
+  --md-sys-color-secondary: #94a3b8;
+  --md-sys-color-on-secondary: #0d1015;
+  --md-sys-color-secondary-container: #1d222c;
   --md-sys-color-on-secondary-container: #e5e7eb;
   --md-sys-color-error: #f87171;
   --md-sys-color-on-error: #311010;
-  --md-sys-color-error-container: rgba(248, 113, 113, 0.14);
+  --md-sys-color-error-container: #33191d;
   --md-sys-color-on-error-container: #fca5a5;
 
-  /* 干净中性暗色 */
-  --md-sys-color-surface: #161920;
-  --md-sys-color-sidebar: #12151b;
-  --md-sys-color-on-surface: #f3f4f6;
-  --md-sys-color-on-surface-variant: #8d96a5;
-  --md-sys-color-outline: #38404f;
-  --md-sys-color-outline-variant: #242933;
-  --md-sys-color-border-subtle: #20252f;
-  --md-sys-color-surface-container-lowest: #161920;
-  --md-sys-color-surface-container-low: #12151b;
-  --md-sys-color-surface-container: #0f1115;
-  --md-sys-color-surface-container-high: #1c2028;
-  --md-sys-color-surface-container-highest: #262b36;
-  --md-sys-color-surface-tint: #2dd4bf;
-  --md-sys-color-inverse-surface: #f3f4f6;
-  --md-sys-color-on-inverse-surface: #161920;
-  --md-sys-color-inverse-primary: #0f766e;
+  /* Surfaces */
+  --md-sys-color-surface: #161a22;
+  --md-sys-color-sidebar: #11151c;
+  --md-sys-color-surface-popover: #1f2532;
+  --md-sys-color-on-surface: #e5e7eb;
+  --md-sys-color-on-surface-variant: #94a3b8;
+  --md-sys-color-placeholder: #8d96a5;
+  --md-sys-color-outline: #384252;
+  --md-sys-color-outline-variant: #252b37;
+  --md-sys-color-border-subtle: #1e232e;
+  --md-sys-color-surface-container-lowest: #161a22;
+  --md-sys-color-surface-container-low: #13171e;
+  --md-sys-color-surface-container: #0d1015;
+  --md-sys-color-surface-container-high: #1d222c;
+  --md-sys-color-surface-container-highest: #262d3a;
+  --md-sys-color-surface-tint: #93a8c7;
+  --md-sys-color-inverse-surface: #e5e7eb;
+  --md-sys-color-on-inverse-surface: #161a22;
+  --md-sys-color-inverse-primary: #3b5270;
 
   --md-sys-color-increment: #34d399;
   --md-sys-color-decrement: #f87171;
-  --md-sys-color-pt: #f3f4f6;
-  --md-sys-color-title: #9ca3af;
+  --md-sys-color-pt: #e5e7eb;
+  --md-sys-color-title: #94a3b8;
 
-  --chart-grid: #20252f;
-  --chart-axis: #7d8796;
-  --chart-tooltip-bg: rgba(22, 25, 32, 0.98);
-  --chart-tooltip-border: #2c3340;
-  --chart-tooltip-text: #f3f4f6;
+  /* RGB channels */
+  --md-rgb-primary: 147 168 199;
+  --md-rgb-primary-hover: 176 194 220;
+  --md-rgb-primary-active: 122 145 179;
+  --md-rgb-on-primary: 15 20 28;
+  --md-rgb-primary-container: 34 43 56;
+  --md-rgb-on-primary-container: 213 224 240;
+  --md-rgb-secondary: 148 163 184;
+  --md-rgb-on-secondary: 13 16 21;
+  --md-rgb-secondary-container: 29 34 44;
+  --md-rgb-on-secondary-container: 229 231 235;
+  --md-rgb-error: 248 113 113;
+  --md-rgb-on-error: 49 16 16;
+  --md-rgb-error-container: 51 25 29;
+  --md-rgb-on-error-container: 252 165 165;
+  --md-rgb-surface: 22 26 34;
+  --md-rgb-sidebar: 17 21 28;
+  --md-rgb-surface-popover: 31 37 50;
+  --md-rgb-on-surface: 229 231 235;
+  --md-rgb-on-surface-variant: 148 163 184;
+  --md-rgb-placeholder: 141 150 165;
+  --md-rgb-outline: 56 66 82;
+  --md-rgb-outline-variant: 37 43 55;
+  --md-rgb-border-subtle: 30 35 46;
+  --md-rgb-surface-lowest: 22 26 34;
+  --md-rgb-surface-low: 19 23 30;
+  --md-rgb-surface-container: 13 16 21;
+  --md-rgb-surface-high: 29 34 44;
+  --md-rgb-surface-highest: 38 45 58;
+  --md-rgb-increment: 52 211 153;
+  --md-rgb-decrement: 248 113 113;
+  --md-rgb-pt: 229 231 235;
+  --md-rgb-title: 148 163 184;
+  --md-rgb-chart-axis: 148 163 184;
+
+  --chart-grid: rgba(226, 232, 240, 0.08);
+  --chart-axis: #94a3b8;
+  --chart-tooltip-bg: rgba(31, 37, 50, 0.96);
+  --chart-tooltip-border: #384252;
+  --chart-tooltip-text: #e5e7eb;
 
   --md-elevation-1: none;
-  --md-elevation-2: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --md-elevation-2: 0 12px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --md-segmented-shadow: none;
 }
 
-/* ============================================================================
-   基础样式
-   ========================================================================== */
+/* Base */
 html {
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+@media (min-width: 640px) {
+  html {
+    font-size: 16.5px;
+  }
 }
 
 body {
@@ -146,9 +220,7 @@ body {
   font-feature-settings: "tnum";
 }
 
-/* ============================================================================
-   表面与卡片（纯白 1px 细边框，零投影）
-   ========================================================================== */
+/* Surfaces */
 .md-surface { background-color: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); }
 .md-sidebar-surface { background-color: var(--md-sys-color-sidebar); color: var(--md-sys-color-on-surface); }
 .md-surface-container { background-color: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
@@ -163,27 +235,24 @@ body {
   color: var(--md-sys-color-on-surface);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--radius-card);
-  box-shadow: none;
+  box-shadow: var(--md-elevation-1);
 }
 
-/* 分隔线 */
 .md-divider { border-color: var(--md-sys-color-outline-variant); }
 
-/* ============================================================================
-   按钮与输入控件（统一 36px 高度、8px 圆角）
-   ========================================================================== */
+/* Controls */
 .md-filled-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
   padding: 0 0.95rem;
-  height: 2.25rem;
+  height: 2.375rem;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition: background-color 0.14s ease, opacity 0.14s ease;
   user-select: none;
@@ -193,7 +262,7 @@ body {
   background-color: var(--md-sys-color-primary-hover);
 }
 .md-filled-button:active:not(:disabled) {
-  opacity: 0.92;
+  background-color: var(--md-sys-color-primary-active);
 }
 .md-filled-button:disabled {
   opacity: 0.45;
@@ -206,19 +275,19 @@ body {
   justify-content: center;
   gap: 0.4rem;
   padding: 0 0.875rem;
-  height: 2.25rem;
+  height: 2.375rem;
   border-radius: var(--radius-control);
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition: background-color 0.14s ease, border-color 0.14s ease;
   user-select: none;
   white-space: nowrap;
 }
 .md-outlined-button:hover:not(:disabled) {
-  background-color: var(--md-sys-color-surface-container);
+  background-color: var(--md-sys-color-surface-container-high);
   border-color: var(--md-sys-color-outline);
 }
 .md-outlined-button:disabled {
@@ -232,10 +301,10 @@ body {
   justify-content: center;
   gap: 0.4rem;
   padding: 0 0.625rem;
-  height: 2.25rem;
+  height: 2.375rem;
   border-radius: var(--radius-control);
   color: var(--md-sys-color-primary);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition: background-color 0.14s ease;
   white-space: nowrap;
@@ -270,18 +339,17 @@ body {
 }
 
 .md-input {
-  height: 2.25rem;
+  height: 2.375rem;
   padding: 0 0.75rem;
   border-radius: var(--radius-control);
   border: 1px solid var(--md-sys-color-outline-variant);
   background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 .md-input::placeholder {
-  color: var(--md-sys-color-on-surface-variant);
-  opacity: 0.72;
+  color: var(--md-sys-color-placeholder);
 }
 .md-input:hover {
   border-color: var(--md-sys-color-outline);
@@ -290,10 +358,14 @@ body {
   outline: none;
   border-color: var(--md-sys-color-primary);
 }
+.md-input:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 3px rgb(var(--md-rgb-primary) / 0.16);
+}
 
-/* ============================================================================
-   分段切换（柔和浅轨 + 白底细边激活块，8px 圆角）
-   ========================================================================== */
+/* Segmented control */
 .md-segmented {
   display: inline-flex;
   align-items: center;
@@ -309,14 +381,14 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: calc(2.25rem - 6px);
+  height: calc(2.375rem - 6px);
   padding: 0 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  font-size: 0.78125rem;
+  font-size: 0.84375rem;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   white-space: nowrap;
   user-select: none;
 }
@@ -327,20 +399,20 @@ body {
   background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
   border-color: var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-segmented-shadow);
   font-weight: 600;
 }
 html.dark .md-segmented-btn.is-active {
   background-color: var(--md-sys-color-surface-container-highest);
+  border-color: var(--md-sys-color-outline);
 }
 
-/* ============================================================================
-   标题与克制标签
-   ========================================================================== */
+/* Typography & chips */
 .md-section-title {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.9375rem;
+  font-size: 1.03125rem;
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
   letter-spacing: -0.01em;
@@ -349,7 +421,6 @@ html.dark .md-segmented-btn.is-active {
   color: var(--md-sys-color-primary);
 }
 
-/* 简洁小圆角标签 */
 .md-chip {
   display: inline-flex;
   align-items: center;
@@ -357,7 +428,7 @@ html.dark .md-segmented-btn.is-active {
   padding: 0.15rem 0.5rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--md-sys-color-outline-variant);
-  font-size: 0.72rem;
+  font-size: 0.78125rem;
   font-weight: 500;
   line-height: 1.35;
   background-color: var(--md-sys-color-secondary-container);
@@ -375,26 +446,19 @@ html.dark .md-segmented-btn.is-active {
   border-color: var(--md-sys-color-outline-variant);
 }
 
-/* ============================================================================
-   数据表格表头（纯白无重灰底 + 极轻底边线）
-   ========================================================================== */
+/* Table */
 .md-table-head {
   background-color: transparent;
-  color: #8c95a3;
+  color: var(--md-sys-color-on-surface-variant);
   border-bottom: 1px solid var(--md-sys-color-border-subtle);
 }
-html.dark .md-table-head {
-  color: #7d8796;
-}
 .md-table-head th {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-/* ============================================================================
-   导航抽屉项（柔和薄荷底 + 青绿文字，无粗左竖线）
-   ========================================================================== */
+/* Navigation */
 .md-nav-item {
   display: flex;
   align-items: center;
@@ -402,7 +466,7 @@ html.dark .md-table-head {
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-control);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.84rem;
+  font-size: 0.90625rem;
   font-weight: 500;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
@@ -416,13 +480,12 @@ html.dark .md-table-head {
   font-weight: 600;
 }
 
-/* 聚焦环 */
 :focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 1px;
 }
 
-/* 简洁细滚动条 */
+/* Scrollbar */
 *::-webkit-scrollbar { width: 7px; height: 7px; }
 *::-webkit-scrollbar-thumb { background: var(--md-sys-color-outline-variant); border-radius: 4px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--md-sys-color-outline); }

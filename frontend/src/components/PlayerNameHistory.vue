@@ -22,22 +22,22 @@
     role="dialog"
     :aria-labelledby="popupId + '-title'"
     :style="position"
-    class="fixed m-0 box-border rounded-card border border-md-outline-variant bg-md-surface-lowest p-3.5 text-left text-md-on-surface shadow-md-elevation-2"
+    class="fixed m-0 box-border rounded-card border border-md-outline-variant dark:border-md-outline bg-md-surface-popover p-3.5 text-left text-md-on-surface shadow-md-elevation-2"
     @toggle="isOpen = $event.newState === 'open'"
   >
     <div class="flex items-center justify-between gap-3 pb-2 mb-2 border-b border-[var(--md-sys-color-border-subtle)]">
-      <h3 :id="popupId + '-title'" class="text-xs font-semibold text-md-on-surface tracking-tight">{{ t('player.nameHistory') }}</h3>
+      <h3 :id="popupId + '-title'" class="text-[13px] font-semibold text-md-on-surface tracking-tight">{{ t('player.nameHistory') }}</h3>
       <button type="button" :aria-label="t('player.closeNameHistory')" class="md-icon-button !h-6 !w-6 shrink-0" @click="close">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" class="h-3.5 w-3.5"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round" /></svg>
       </button>
     </div>
     <ul v-if="entries?.length" class="max-h-[min(20rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain divide-y divide-[var(--md-sys-color-border-subtle)]">
       <li v-for="entry in entries" :key="entry.id" class="py-2 first:pt-0.5 last:pb-0.5">
-        <p class="whitespace-pre-wrap break-all text-[13px] font-medium leading-snug text-md-on-surface">{{ entry.name }}</p>
-        <time :datetime="new Date(entry.first_seen).toISOString()" class="mt-0.5 block text-[11px] font-mono leading-4 tabular-nums text-md-on-surface-variant">{{ new Date(entry.first_seen).toLocaleString(dateLocaleTag, { hour12: false }) }}</time>
+        <p class="whitespace-pre-wrap break-all text-[14px] font-medium leading-snug text-md-on-surface">{{ entry.name }}</p>
+        <time :datetime="new Date(entry.first_seen).toISOString()" class="mt-0.5 block text-[12px] font-mono leading-4 tabular-nums text-md-on-surface-variant">{{ new Date(entry.first_seen).toLocaleString(dateLocaleTag, { hour12: false }) }}</time>
       </li>
     </ul>
-    <p v-else class="py-1 text-xs text-md-on-surface-variant">{{ t('player.noNameHistory') }}</p>
+    <p v-else class="py-1 text-[13px] text-md-on-surface-variant">{{ t('player.noNameHistory') }}</p>
   </div>
 </template>
 

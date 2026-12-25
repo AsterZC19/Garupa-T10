@@ -15,7 +15,7 @@
         :value="modelValue"
         @input="$emit('update:modelValue', $event.target.value)"
         inputmode="numeric"
-        class="md-input w-full !pl-9 !pr-3 font-mono tabular-nums"
+        class="md-input w-full !pl-9 !pr-3 text-[14.5px] font-mono tabular-nums"
         :placeholder="t('player.inputPlaceholder')"
       />
     </div>
@@ -33,12 +33,10 @@ import { useI18n } from '../i18n.js';
 
 const { t } = useI18n();
 
-// Support v-model
 defineProps(['modelValue']);
 const emit = defineEmits(['update:modelValue', 'search']);
 
 const performSearch = () => {
-  // Emit search event without payload, parent has the value via v-model
   emit('search');
 };
 </script>
